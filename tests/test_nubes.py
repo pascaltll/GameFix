@@ -92,3 +92,15 @@ def test_client_id_propio_se_valida(monkeypatch):
     with pytest.raises(clouds.CloudError):
         clouds.oauth_start("onedrive", "od", {"client_id": "1-a.apps.googleusercontent.com", "client_secret": "GOCSPX-abcdefghij"})
     assert clouds.oauth_pending() == {} or clouds.oauth_pending().get("job")
+
+
+def test_unidad_de_onedrive():
+    seen = {}
+
+    def fetch(url, headers):
+        seen.update(url=url, auth=headers["Authorization"])
+        return {"id": "ABC123!x", "driveType": "personal"}
+    assert clouds.onedrive_drive('{"access_token":"t"}', fetch) == {"drive_id": "ABC123!x", "drive_type": "personal"}
+    assert seen == {"url": "https://graph.microsoft.com/v1.0/me/drive", "auth": "Bearer t"}
+    with pytest.raises(ValueError):
+        clouds.onedrive_drive('{"access_token":"t"}', lambda u, h: {"id": "a b; rm", "driveType": "personal"})

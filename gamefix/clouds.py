@@ -255,14 +255,20 @@ def oauth_start(kind: str, name: str, client: dict | None = None, replace: bool 
                   "" if token else _clean_err(txt))
         if proc.returncode == 0 and token:
             timer.cancel()
-            args = ["config", "create", name, kind, "token=" + token] + ["%s=%s" % kv for kv in params.items()]
+            extra = {}
+            if kind == "onedrive":  # 0.7.2: sin drive_id/drive_type rclone no abre OneDrive (su asistente los pregunta)
+                try:
+                    extra = onedrive_drive(token)
+                except (OSError, ValueError, KeyError) as e:
+                    paths.log("nubes: no se pudo saber la unidad de OneDrive", type(e).__name__)
+            args = ["config", "create", name, kind, "token=" + token] + ["%s=%s" % kv for kv in {**params, **extra}.items()]
             p = _run(args + ["--non-interactive"], timeout=60)
             if p.returncode == 0:
                 r = test(name)
                 if r["ok"]:
                     set_enabled(name, True)
                 _JOBS[job].update(state="listo" if r["ok"] else "error", msg=r["msg"])
-                paths.log("nubes: conectada", name, kind, r["msg"])
+                paths.log("nubes: conectada" if r["ok"] else "nubes: guardada pero la prueba falló", name, kind, r["msg"])
             else:
                 _JOBS[job].update(state="error", msg=_clean_err(p.stderr))
                 paths.log("nubes: no se pudo guardar la nube", name, _JOBS[job]["msg"])
@@ -274,6 +280,23 @@ def oauth_start(kind: str, name: str, client: dict | None = None, replace: bool 
     if not _JOBS[job]["url"]:
         raise CloudError("rclone no dio la dirección para iniciar sesión")
     return {"job": job, "url": _JOBS[job]["url"]}
+
+
+def onedrive_drive(token: str, fetch=None) -> dict:
+    """{drive_id, drive_type} de la unidad principal (Microsoft Graph /me/drive), con el token recién recibido."""
+    acc = json.loads(token)["access_token"]
+    if fetch is None:
+        import urllib.request
+        from . import sources
+
+        def fetch(url, headers):
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, context=sources._ssl_context(), timeout=20) as r:
+                return json.load(r)
+    d = fetch("https://graph.microsoft.com/v1.0/me/drive", {"Authorization": "Bearer " + acc})
+    if not re.fullmatch(r"[\w!.-]+", d["id"]) or d["driveType"] not in ("personal", "business", "documentLibrary"):
+        raise ValueError("respuesta inesperada")
+    return {"drive_id": d["id"], "drive_type": d["driveType"]}
 
 
 def _blob(params: dict) -> str:

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+- **OneDrive no abría** tras iniciar sesión («unable to get drive_id and drive_type»): rclone necesita la unidad, que su asistente pregunta y `config create` no. Ahora GameFix la pide a Microsoft Graph (`/me/drive`) con el token recién recibido y la guarda (formato comprobado). Probado con la cuenta del usuario: copias subidas a OneDrive.
+- El inicio de sesión de 0.7.1 ya funciona (OneDrive dio el permiso a la primera). El registro decía «conectada … No conecta» cuando fallaba la prueba; ahora «guardada pero la prueba falló».
+
 ## 0.7.1
 - **OneDrive/Drive/Dropbox: error -102 al volver del inicio de sesión.** Al abrir el navegador, Steam sale de la página de GameFix y el formulario, al desmontarse, cancelaba `rclone authorize` (en el registro: inicio y «código -15» en el mismo segundo); el navegador volvía a un puerto cerrado. Ahora el inicio de sesión vive fuera del formulario: espera hasta 10 min, avisa con una notificación al conectar y, al volver a Nubes, se ve «Esperando el inicio de sesión…» con «Cancelar». Cancelar a mano queda en el registro.
 - **Google Drive con client_id propio** (el acceso compartido de rclone se retira en 2026): campos opcionales al añadir Drive y botón «Usar client_id propio» en una nube Drive existente (vuelve a iniciar sesión y la reescribe con el ID nuevo, sin perder las copias). Se comprueba el formato; el secreto queda solo en el rclone.conf de GameFix (permisos 600) y nunca en el registro.
