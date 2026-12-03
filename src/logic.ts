@@ -3,7 +3,7 @@ export type State = "no_instalado" | "sin_aplicar" | "ya_puesto" | "aplicado" | 
 export interface Fix {
   id: string; name: string; game: string; appid: string; state: State; installed: boolean; in_steam: boolean;
   description: string; notes: string; why?: string; changed?: string[]; version?: string; source: string;
-  launch_options?: string; ini?: number; launch?: { set?: string; previous?: string }; requires_missing?: string[];
+  launch_options?: string; ini?: number; launch?: { set?: string; previous?: string }; requires_missing?: string[]; requires?: string[];
 }
 export interface Lista { version: string; fixes: Fix[]; mods_dirs: string[] }
 export interface Report {

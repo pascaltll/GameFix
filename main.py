@@ -28,7 +28,7 @@ from gamefix import __version__, engine, paths, sources  # noqa: E402
 def _row(r: dict) -> dict:
     s = engine.status(r)
     s.update({"description": r.get("description", ""), "notes": r.get("notes", ""), "name": r["name"],
-              "source": r["source"].get("type"), "links": r.get("links", [])})
+              "source": (r.get("source") or {}).get("type"), "links": r.get("links", []), "requires": r.get("requires", [])})
     return s
 
 

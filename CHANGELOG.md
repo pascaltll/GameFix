@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+- Página del juego: comprobada en la Ally (GTA III): la franja aparece sobre la barra de Jugar con el estado correcto. El diálogo se abría desplazado hacia abajo (el foco caía en «Cerrar» y SilentPatch quedaba fuera de la vista): se quita el botón (B cierra), los bloques no repiten el nombre del juego ni las notas, y la franja nombra los arreglos en el orden en que se aplican.
+- Panel: una receta sin archivos (solo `ini`/`launch_options`) rompía la lista (`source` faltante); arreglado.
+
 ## 0.3.0
 - **Sección GameFix en la página del juego de Steam** (bajo la cabecera con Jugar), solo en juegos con receta: estado de un vistazo (color y texto) y «Ver arreglos» abre un diálogo con los mismos bloques que el panel (aplicar, adoptar, deshacer). Se engancha a la ruta `/library/app/:appid`; todo protegido: si Steam cambia su árbol, la sección no aparece y se anota en el registro. Sin confirmar en el equipo.
 - Descargas desde el panel: el Python de Decky no encontraba los certificados del sistema (`CERTIFICATE_VERIFY_FAILED` al bajar SilentPatch); ahora se le indica el archivo de certificados del sistema (se sigue verificando).

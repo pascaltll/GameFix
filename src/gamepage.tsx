@@ -34,9 +34,9 @@ const FixesModal = ({ appid, closeModal, onChange }: { appid: string; closeModal
   const run = useCallback((f: Fix, undo: boolean) => runFix(f, undo, setBusy, reload), [reload]);
   return (
     <ModalRoot onCancel={closeModal} onEscKeypress={closeModal}>
-      <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>GameFix · {fixes?.[0]?.game ?? ""}</div>
-      {fixes === null ? <div>Comprobando…</div> : fixes.map((f) => <FixBlock key={f.id} f={f} busy={busy === f.id} run={run} />)}
-      <DialogButton style={{ marginTop: 12 }} onClick={closeModal}>Cerrar</DialogButton>
+      <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>GameFix · {fixes?.[0]?.game ?? ""}</div>
+      <div style={{ fontSize: 12, opacity: 0.6, marginBottom: 6 }}>B para cerrar</div>
+      {fixes === null ? <div>Comprobando…</div> : fixes.map((f) => <FixBlock key={f.id} f={f} busy={busy === f.id} run={run} compact />)}
     </ModalRoot>
   );
 };
@@ -65,7 +65,7 @@ const GameFixSection = ({ appid }: { appid: string }) => {
         <div style={{ fontWeight: 700, fontSize: 15 }}>GameFix</div>
         <div style={{ fontSize: 13, color: v.color }}>{v.text}</div>
         <div style={{ fontSize: 12, opacity: 0.65, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {fixes.map((f) => f.name).join(" · ")}
+          {[...fixes].sort((a, b) => (a.requires?.length ?? 0) - (b.requires?.length ?? 0)).map((f) => f.name).join(" · ")}
         </div>
       </div>
       <DialogButton style={{ width: "auto", minWidth: 160 }} onClick={open}>Ver arreglos</DialogButton>

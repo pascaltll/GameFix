@@ -38,7 +38,7 @@ function confirmar(title: string, lines: string[], ok: string, onOK: () => void)
   );
 }
 
-export const FixBlock = ({ f, busy, run }: { f: Fix; busy: boolean; run: (f: Fix, undo: boolean) => void }) => {
+export const FixBlock = ({ f, busy, run, compact }: { f: Fix; busy: boolean; run: (f: Fix, undo: boolean) => void; compact?: boolean }) => {
   const actions: Array<[string, boolean]> = [];
   const blocked = !!f.requires_missing?.length;
   if (f.state === "sin_aplicar" && !blocked) actions.push(["Aplicar", false]);
@@ -46,7 +46,7 @@ export const FixBlock = ({ f, busy, run }: { f: Fix; busy: boolean; run: (f: Fix
   if (f.state === "modificado") actions.push(["Volver a aplicar", false]);
   if (f.state === "aplicado" || f.state === "modificado") actions.push(["Deshacer", true]);
   return (
-    <PanelSection title={f.game}>
+    <PanelSection title={compact ? undefined : f.game}>
       {/* 0.1.1: estado en su propia línea y descripción a todo lo ancho (antes el estado a la derecha la apretaba en una columna) */}
       <PanelSectionRow>
         <Field label={f.name} bottomSeparator="none" focusable={!actions.length} childrenLayout="below">
@@ -65,7 +65,7 @@ export const FixBlock = ({ f, busy, run }: { f: Fix; busy: boolean; run: (f: Fix
         </div></PanelSectionRow>
       ) : null}
       {blocked ? <PanelSectionRow><div style={{ fontSize: 12, color: "#f5c542" }}>Aplica antes el otro arreglo de este juego (lo necesita).</div></PanelSectionRow> : null}
-      {f.notes ? <PanelSectionRow><div style={{ fontSize: 12, opacity: 0.8 }}>{f.notes}</div></PanelSectionRow> : null}
+      {f.notes && !compact ? <PanelSectionRow><div style={{ fontSize: 12, opacity: 0.8 }}>{f.notes}</div></PanelSectionRow> : null}
       {actions.map(([label, undo]) => (
         <PanelSectionRow key={label}>
           <ButtonItem layout="below" disabled={busy} onClick={() => run(f, undo)}>{busy ? "Trabajando…" : label}</ButtonItem>
