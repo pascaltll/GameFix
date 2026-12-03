@@ -7,10 +7,11 @@ import {
   afterPatch, appDetailsClasses, DialogButton, findInReactTree, Focusable, wrapReactType,
 } from "@decky/ui";
 import { useCallback, useEffect, useState } from "react";
-import { FaWrench } from "react-icons/fa";
+import { FaSave, FaWrench } from "react-icons/fa";
 
 import { blog, lista, STATE_COLOR } from "./fixui";
 import { openGameFix } from "./page";
+import { saveSummary, useSaves } from "./saves";
 import { STATE_TEXT, type Fix } from "./logic";
 
 const ROUTE = "/library/app/:appid";
@@ -38,10 +39,14 @@ function verdict(fixes: Fix[]): { text: string; color: string } {
 
 const GameFixSection = ({ appid }: { appid: string }) => {
   const { fixes } = useFixes(appid);
-  if (!fixes || !fixes.length) return null;
-  const v = verdict(fixes);
-  const ordered = [...fixes].sort((a, b) => (a.requires?.length ?? 0) - (b.requires?.length ?? 0));
-  const open = () => openGameFix(appid);
+  const { st } = useSaves(appid);
+  const save = saveSummary(st);
+  const hasFixes = !!fixes?.length;
+  if (!hasFixes && !save) return null;
+  const list = fixes ?? [];
+  const v = hasFixes ? verdict(list) : null;
+  const ordered = [...list].sort((a, b) => (a.requires?.length ?? 0) - (b.requires?.length ?? 0));
+  const accent = hasFixes ? ordered.map((f) => ({ id: f.id, color: STATE_COLOR[f.state] })) : [{ id: "s", color: save!.color }];
   return (
     <Focusable
       style={{ position: "relative", display: "flex", alignItems: "center", gap: 14, margin: "12px 2.8vw 0",
@@ -51,20 +56,24 @@ const GameFixSection = ({ appid }: { appid: string }) => {
       {/* 0.3.2: acento izquierdo = un segmento por parche (en orden de aplicación) con el color y el brillo de su estado */}
       <div style={{ position: "absolute", left: 0, top: 8, bottom: 8, width: 3, display: "flex", flexDirection: "column",
                     gap: 4, pointerEvents: "none" }}>
-        {ordered.map((f) => (
-          <div key={f.id} style={{ flex: 1, borderRadius: 3, background: STATE_COLOR[f.state],
-                                   boxShadow: `0 0 10px 1px ${STATE_COLOR[f.state]}99` }} />
+        {accent.map((x) => (
+          <div key={x.id} style={{ flex: 1, borderRadius: 3, background: x.color, boxShadow: `0 0 10px 1px ${x.color}99` }} />
         ))}
       </div>
-      <FaWrench style={{ fontSize: 20, opacity: 0.85 }} />
+      {hasFixes ? <FaWrench style={{ fontSize: 20, opacity: 0.85 }} /> : <FaSave style={{ fontSize: 20, opacity: 0.85 }} />}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 700, fontSize: 15 }}>GameFix</div>
-        <div style={{ fontSize: 13, color: v.color }}>{v.text}</div>
-        <div style={{ fontSize: 12, opacity: 0.65, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {ordered.map((f) => f.name).join(" · ")}
-        </div>
+        {v ? <div style={{ fontSize: 13, color: v.color }}>{v.text}</div> : null}
+        {hasFixes ? (
+          <div style={{ fontSize: 12, opacity: 0.65, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            {ordered.map((f) => f.name).join(" · ")}
+          </div>
+        ) : null}
+        {save ? <div style={{ fontSize: 12, color: save.color, opacity: hasFixes ? 0.85 : 1 }}>{save.text}</div> : null}
       </div>
-      <DialogButton style={{ width: "auto", minWidth: 160 }} onClick={open}>Ver arreglos</DialogButton>
+      {hasFixes ? <DialogButton style={{ width: "auto", minWidth: 150 }} onClick={() => openGameFix(appid)}>Ver arreglos</DialogButton> : null}
+      {save ? <DialogButton style={{ width: "auto", minWidth: hasFixes ? 0 : 150, padding: hasFixes ? "0 14px" : undefined }}
+        onClick={() => openGameFix(appid, "partidas")}>{hasFixes ? <FaSave /> : "Partidas"}</DialogButton> : null}
     </Focusable>
   );
 };

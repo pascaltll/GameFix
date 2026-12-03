@@ -22,7 +22,7 @@ if _home:
         if not os.environ.get(var, "").startswith(_home):
             os.environ[var] = os.path.join(_home, sub)
 
-from gamefix import __version__, engine, paths, sources  # noqa: E402
+from gamefix import __version__, engine, paths, saves, sources, steam  # noqa: E402
 
 
 def _row(r: dict) -> dict:
@@ -79,12 +79,74 @@ def _run(fn, rid: str, prueba: bool) -> dict:
         return {"ok": False, "error": "Error inesperado: %s" % e}
 
 
+def _recipe_saves(appid: str) -> list | None:
+    out = []
+    for r in engine.load_recipes().values():
+        if str(r["appid"]) == str(appid):
+            out += r.get("saves") or []
+    return out or None
+
+
+def _installed() -> dict:
+    out = {}
+    for lib in steam.libraries():
+        d = os.path.join(lib, "steamapps")
+        try:
+            names = os.listdir(d)
+        except OSError:
+            continue
+        for n in names:
+            if n.startswith("appmanifest_") and n.endswith(".acf"):
+                try:
+                    with open(os.path.join(d, n), encoding="utf-8", errors="replace") as fh:
+                        m = steam.parse_acf(fh.read())
+                except OSError:
+                    continue
+                if m.get("appid"):
+                    out[m["appid"]] = m.get("name") or m["appid"]
+    return out
+
+
+def _partidas_juegos() -> dict:
+    """Juegos instalados que Ludusavi (o una receta) sabe dónde guardan, más los que tienen copias aunque ya no estén."""
+    idx = saves.load_index()
+    inst = _installed()
+    rec = {str(r["appid"]): r["game"] for r in engine.load_recipes().values() if r.get("saves")}
+    with_backups = set(os.listdir(os.path.join(paths.data_dir(), "partidas"))) if os.path.isdir(os.path.join(paths.data_dir(), "partidas")) else set()
+    ids = {a for a in inst if a in idx or a in rec} | with_backups
+    games = []
+    for a in ids:
+        bs = saves.list_backups(a) if a in with_backups else []
+        nm = inst.get(a) if inst.get(a) and not str(inst.get(a)).startswith("appid_") else None
+        games.append({"appid": a, "name": nm or rec.get(a) or (idx.get(a) or {}).get("name") or (bs[0].get("game") if bs else "") or a,
+                      "installed": a in inst, "backups": len(bs), "last": bs[0]["at"] if bs else 0})
+    games.sort(key=lambda g: (not g["installed"], -g["last"], g["name"].lower()))
+    cfg = paths.load_config()
+    return {"games": games, "manifest": bool(saves.manifest_path()), "auto": cfg.get("partidas_auto", True),
+            "mirror": cfg.get("partidas_espejo", "")}
+
+
+def _save_call(fn, *a):
+    try:
+        return fn(*a)
+    except saves.SaveError as e:
+        return {"ok": False, "msg": str(e)}
+    except Exception as e:  # noqa: BLE001
+        paths.log("partidas: error inesperado", repr(e))
+        decky.logger.exception("GameFix partidas")
+        return {"ok": False, "msg": "Error inesperado: %s" % e}
+
+
 class Plugin:
     async def lista(self) -> dict:
         return await asyncio.to_thread(_lista)
 
     async def aplicar(self, rid: str, prueba: bool = False) -> dict:
         paths.log("panel: aplicar", rid, "(prueba)" if prueba else "")
+        if not prueba:  # copia de las partidas antes de tocar el juego (si sabe dónde están)
+            r = engine.load_recipes().get(rid)
+            if r:
+                await asyncio.to_thread(_save_call, saves.backup, str(r["appid"]), "antes-de-parche", _recipe_saves(str(r["appid"])))
         return await asyncio.to_thread(_run, engine.apply, rid, prueba)
 
     async def deshacer(self, rid: str, prueba: bool = False) -> dict:
@@ -108,6 +170,29 @@ class Plugin:
     async def opinar(self, rid: str, result: str, note: str = "") -> dict:
         """Tu resultado con un parche en este equipo (funciona | problemas | "" para borrarlo)."""
         return await asyncio.to_thread(engine.set_report, rid, result, note)
+
+    # ---- partidas ----
+    async def partidas_juegos(self) -> dict:
+        return await asyncio.to_thread(_save_call, _partidas_juegos)
+
+    async def partidas(self, appid: str) -> dict:
+        return await asyncio.to_thread(_save_call, saves.status, str(appid), _recipe_saves(str(appid)))
+
+    async def partidas_copia(self, appid: str, reason: str = "manual") -> dict:
+        if reason == "al-salir" and not paths.load_config().get("partidas_auto", True):
+            return {"ok": False, "msg": "copias automáticas desactivadas"}
+        return await asyncio.to_thread(_save_call, saves.backup, str(appid), reason if reason in saves.REASONS else "manual",
+                                       _recipe_saves(str(appid)))
+
+    async def partidas_restaurar(self, appid: str, bid: str) -> dict:
+        paths.log("panel: restaurar partida", appid, bid)
+        return await asyncio.to_thread(_save_call, saves.restore, str(appid), bid, _recipe_saves(str(appid)))
+
+    async def partidas_auto(self, on: bool) -> dict:
+        def go():
+            paths.set_config("partidas_auto", bool(on))
+            return {"ok": True, "auto": bool(on)}
+        return await asyncio.to_thread(_save_call, go)
 
     async def log(self, text: str) -> None:
         paths.log("panel:", str(text)[:300])

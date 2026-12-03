@@ -66,3 +66,20 @@ def log(*parts):
             fh.write(line + "\n")
     except OSError:
         pass
+
+
+def set_config(key: str, value) -> None:
+    """Cambia una sola clave del config.json del usuario (sin copiar los valores por defecto al archivo)."""
+    p = os.path.join(config_dir(), "config.json")
+    try:
+        with open(p, encoding="utf-8") as fh:
+            user = json.load(fh)
+        if not isinstance(user, dict):
+            user = {}
+    except (OSError, ValueError):
+        user = {}
+    user[key] = value
+    os.makedirs(config_dir(), exist_ok=True)
+    with open(p + ".tmp", "w", encoding="utf-8") as fh:
+        json.dump(user, fh, ensure_ascii=False, indent=2)
+    os.replace(p + ".tmp", p)

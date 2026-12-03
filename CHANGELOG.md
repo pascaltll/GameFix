@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0
+- **Partidas guardadas.** Los juegos antiguos no suelen tener Steam Cloud y, con Proton, la partida vive en `compatdata/<appid>`, que Steam borra al desinstalar (así se perdieron las de GTA III). GameFix ahora:
+  - sabe dónde guarda cada juego con la base de datos de **Ludusavi** (si está instalado; se convierte una vez en un índice por id de Steam: 64 456 juegos en <1 s) o con el campo `saves` de una receta;
+  - hace **copia automática al cerrar un juego** (solo si cambió algo; se puede desactivar) y **antes de cada parche**;
+  - copias en `~/.local/share/gamefix/partidas/<appid>/` (zip con las rutas como marcadores `<winDocuments>/…`); se guardan 15 automáticas por juego (las viejas se apartan, no se borran) y todas las manuales; espejo opcional (`partidas_espejo` en config.json, p. ej. Nextcloud);
+  - **restaurar** con un toque: antes guarda lo que haya ahora como otra copia.
+- Página completa: pestañas **Parches** / **Partidas** (juegos instalados con partidas conocidas y los que tienen copias aunque ya no estén instalados; lo de ahora en el juego, lista de copias con motivo y restaurar). En Parches, una línea con el estado de las partidas del juego.
+- Franja de la página del juego: línea de partidas y botón; aparece también en juegos sin parches cuyas partidas se conocen.
+- Panel del QAM: botón «Partidas guardadas». Sin confirmar en el equipo.
+
 ## 0.4.0
 - **Página completa de GameFix dentro de Steam** (`/gamefix`): juegos a la izquierda (con el acento por segmentos) y, a la derecha, la pila de parches del juego en orden de carga, con número y línea de pila. Cada parche muestra categoría, estado, qué cambia (archivos, ajustes .ini, opción de lanzamiento) y de dónde viene, de qué depende y quién lo usa, con qué no es compatible, archivos compartidos, la ficha de compatibilidad y tu propia opinión. Acciones: aplicar/adoptar/volver a aplicar, deshacer, «Me funciona» / «Da problemas», «Aplicar N pendientes» en orden e «Ir al juego». Sin confirmar en el equipo.
 - «Ver arreglos» en la página del juego y el panel del QAM (ahora un resumen por juego) llevan a esa página.

@@ -4,19 +4,23 @@
 import { toaster } from "@decky/api";
 import { DialogButton, Focusable, Navigation } from "@decky/ui";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { FaCheck, FaExclamationTriangle, FaLink, FaWrench } from "react-icons/fa";
+import { FaCheck, FaExclamationTriangle, FaLink, FaSave, FaWrench } from "react-icons/fa";
 
 import { applyMany, lista, opinar, runFix, STATE_COLOR } from "./fixui";
+import { ago, partidasAuto, partidasJuegos, saveSummary, SavesView, useSaves, type SaveGame, type SaveGames } from "./saves";
 import {
   CATEGORY_TEXT, COMPAT_COLOR, COMPAT_TEXT, gameVerdict, groupByGame, pending, STATE_TEXT, type Fix, type GameGroup, type Lista,
 } from "./logic";
 
 export const PAGE_ROUTE = "/gamefix";
 let wanted = "";
+let wantedMode: Mode = "parches";
+type Mode = "parches" | "partidas";
 
-/** Abre la página (opcionalmente en un juego) y cierra el QAM si estaba abierto. */
-export function openGameFix(appid = "") {
+/** Abre la página (opcionalmente en un juego y en una pestaña) y cierra el QAM si estaba abierto. */
+export function openGameFix(appid = "", mode: Mode = "parches") {
   wanted = appid;
+  wantedMode = mode;
   try { Navigation.CloseSideMenus(); } catch { /* ya */ }
   Navigation.Navigate(PAGE_ROUTE);
 }
@@ -144,11 +148,46 @@ const GameRow = ({ g, selected, onPick }: { g: GameGroup; selected: boolean; onP
   );
 };
 
+const Tab = ({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) => (
+  <DialogButton onClick={onClick} style={{ flex: 1, minWidth: 0, padding: "4px 0", fontSize: 14,
+    background: on ? "rgba(255,255,255,.18)" : "rgba(255,255,255,.04)", fontWeight: on ? 700 : 400 }}>{label}</DialogButton>
+);
+
+const SaveRow = ({ g, selected, onPick }: { g: SaveGame; selected: boolean; onPick: () => void }) => (
+  <DialogButton onClick={onPick} onGamepadFocus={onPick}
+    style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px", marginBottom: 5, minWidth: 0, width: "100%",
+             textAlign: "left", background: selected ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.04)" }}>
+    <FaSave style={{ flexShrink: 0, color: g.backups ? "#5ad17a" : "#8b929a", opacity: g.installed ? 1 : 0.5 }} />
+    <div style={{ minWidth: 0 }}>
+      <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", opacity: g.installed ? 1 : 0.6 }}>{g.name}</div>
+      <div style={{ fontSize: 11, opacity: 0.6 }}>{g.backups ? `${g.backups} copia(s) · ${ago(g.last)}` : "sin copias"}{g.installed ? "" : " · no instalado"}</div>
+    </div>
+  </DialogButton>
+);
+
+/** Línea de partidas bajo la cabecera de parches: estado de un vistazo y salto a la pestaña Partidas. */
+const SavesLine = ({ appid, go }: { appid: string; go: () => void }) => {
+  const { st } = useSaves(appid);
+  const s = saveSummary(st);
+  if (!s) return null;
+  return (
+    <DialogButton onClick={go} style={{ width: "auto", minWidth: 0, padding: "4px 12px", marginBottom: 14, fontSize: 12, color: s.color,
+                                        display: "inline-flex", alignItems: "center", gap: 8 }}>
+      <FaSave /> {s.text} · ver partidas
+    </DialogButton>
+  );
+};
+
 export const GameFixPage = () => {
   const [data, setData] = useState<Lista | null>(null);
   const [err, setErr] = useState("");
   const [sel, setSel] = useState(wanted);
   const [busy, setBusy] = useState("");
+  const [mode, setMode] = useState<Mode>(wantedMode);
+  const [sg, setSg] = useState<SaveGames | null>(null);
+  const [ssel, setSsel] = useState(wanted);
+  const loadSaves = useCallback(() => { partidasJuegos().then(setSg, () => setSg(null)); }, []);
+  useEffect(() => { if (mode === "partidas" && !sg) loadSaves(); }, [mode, sg, loadSaves]);
   const load = useCallback(() => { lista().then((d) => { setData(d); setErr(""); }, (e) => setErr(String(e))); }, []);
   useEffect(load, [load]);
   const run = useCallback((f: Fix, undo: boolean) => runFix(f, undo, setBusy, load), [load]);
@@ -156,15 +195,45 @@ export const GameFixPage = () => {
   const games = data ? groupByGame(data.fixes) : [];
   const cur = games.find((g) => g.appid === sel) ?? games.find((g) => g.installed) ?? games[0];
   const todo = cur ? pending(cur.fixes).filter((f) => f.installed) : [];
+  const scur = sg?.games.find((g) => g.appid === ssel) ?? sg?.games[0];
   return (
     <div style={{ display: "flex", height: "100%", boxSizing: "border-box", gap: 18, padding: "48px 2.8vw 0" }}>
       <Focusable style={{ width: 250, flexShrink: 0, overflowY: "auto", paddingBottom: 60 }} flow-children="vertical">
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 20, fontWeight: 700, marginBottom: 4 }}><FaWrench /> GameFix</div>
-        <div style={{ fontSize: 11, opacity: 0.55, marginBottom: 12 }}>{data ? `${data.version} · ${games.length} juego(s) con parches` : ""}</div>
-        {games.map((g) => <GameRow key={g.appid} g={g} selected={g.appid === cur?.appid} onPick={() => setSel(g.appid)} />)}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 20, fontWeight: 700, marginBottom: 8 }}><FaWrench /> GameFix</div>
+        <Focusable style={{ display: "flex", gap: 6, marginBottom: 10 }} flow-children="horizontal">
+          <Tab on={mode === "parches"} label="Parches" onClick={() => setMode("parches")} />
+          <Tab on={mode === "partidas"} label="Partidas" onClick={() => setMode("partidas")} />
+        </Focusable>
+        {mode === "parches" ? (
+          <>
+            <div style={{ fontSize: 11, opacity: 0.55, marginBottom: 10 }}>{data ? `${data.version} · ${games.length} juego(s) con parches` : ""}</div>
+            {games.map((g) => <GameRow key={g.appid} g={g} selected={g.appid === cur?.appid} onPick={() => setSel(g.appid)} />)}
+          </>
+        ) : (
+          <>
+            <div style={{ fontSize: 11, opacity: 0.55, marginBottom: 8 }}>{sg ? `${sg.games.length} juego(s) con partidas conocidas` : "Buscando…"}</div>
+            {sg ? (
+              <DialogButton style={{ width: "100%", minWidth: 0, padding: "4px 10px", marginBottom: 10, fontSize: 12, textAlign: "left" }}
+                onClick={() => partidasAuto(!sg.auto).then(loadSaves)}>
+                {sg.auto ? "✔ Copia automática al cerrar un juego" : "✖ Copia automática desactivada"}
+              </DialogButton>
+            ) : null}
+            {(sg?.games ?? []).map((g) => <SaveRow key={g.appid} g={g} selected={g.appid === scur?.appid} onPick={() => setSsel(g.appid)} />)}
+          </>
+        )}
       </Focusable>
       <Focusable style={{ flex: 1, minWidth: 0, overflowY: "scroll", paddingBottom: 70 }} flow-children="vertical">
-        {err ? <div>Error: {err}</div> : !data ? <div>Buscando tus juegos…</div> : !cur ? <div>No hay recetas.</div> : (
+        {mode === "partidas" ? (
+          !sg ? <div>Buscando tus juegos…</div> : !scur ? <div>{sg.manifest ? "Ningún juego instalado con partidas conocidas." : "Instala Ludusavi para que GameFix sepa dónde guarda cada juego."}</div> : (
+            <>
+              <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
+                <div style={{ flex: 1, fontSize: 22, fontWeight: 700 }}>{scur.name}</div>
+                {scur.installed ? <DialogButton style={{ width: "auto", minWidth: 0, padding: "0 16px" }} onClick={() => Navigation.Navigate(`/library/app/${scur.appid}`)}>Ir al juego</DialogButton> : null}
+              </div>
+              <SavesView key={scur.appid} appid={scur.appid} name={scur.name} installed={scur.installed} onChange={loadSaves} />
+            </>
+          )
+        ) : err ? <div>Error: {err}</div> : !data ? <div>Buscando tus juegos…</div> : !cur ? <div>No hay recetas.</div> : (
           <>
             <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
               <Segments fixes={cur.fixes} height={44} />
@@ -177,6 +246,7 @@ export const GameFixPage = () => {
               {todo.length > 1 ? <DialogButton style={{ width: "auto", minWidth: 180 }} disabled={!!busy} onClick={() => applyMany(todo, setBusy, load)}>Aplicar {todo.length} pendientes</DialogButton> : null}
               {cur.installed ? <DialogButton style={{ width: "auto", minWidth: 0, padding: "0 16px" }} onClick={() => Navigation.Navigate(`/library/app/${cur.appid}`)}>Ir al juego</DialogButton> : null}
             </div>
+            <SavesLine key={"s" + cur.appid} appid={cur.appid} go={() => { setSsel(cur.appid); setMode("partidas"); }} />
             {!cur.installed ? <div style={{ fontSize: 13, opacity: 0.7, marginBottom: 12 }}>Instala el juego en Steam para poder aplicar sus parches.</div> : null}
             {cur.fixes.map((f, i) => <FixCard key={f.id} f={f} last={i === cur.fixes.length - 1} busy={busy === f.id} run={run} reload={load} />)}
           </>
