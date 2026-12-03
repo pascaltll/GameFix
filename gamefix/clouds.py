@@ -151,16 +151,8 @@ def create(kind: str, name: str, fields: dict) -> dict:
         raise CloudError("Tipo de nube no válido aquí")
     if not valid_name(name):
         raise CloudError("Nombre no válido (letras, números, - y _)")
-    if not replace and any(r["name"] == name for r in remotes()):
+    if any(r["name"] == name for r in remotes()):
         raise CloudError("Ya existe una nube con ese nombre")
-    params = dict(prov["params"])
-    cid, csec = ((client or {}).get("client_id") or "").strip(), ((client or {}).get("client_secret") or "").strip()
-    if cid or csec:
-        if kind != "drive":
-            raise CloudError("El client_id propio solo está preparado para Google Drive")
-        if not re.fullmatch(r"[\w.-]+\.apps\.googleusercontent\.com", cid) or not re.fullmatch(r"[\w-]{10,}", csec):
-            raise CloudError("Client ID o secreto no válidos (el ID termina en .apps.googleusercontent.com)")
-        params.update(client_id=cid, client_secret=csec)
     args = ["config", "create", name, kind]
     params = dict(prov["params"])
     for f in prov.get("fields", []):
