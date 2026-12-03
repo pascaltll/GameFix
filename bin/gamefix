@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# GameFix · punto de entrada (QAM Rail y terminal). Solo necesita python3 del sistema (sin dependencias).
+D="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+PY="$(command -v python3 || echo /usr/bin/python3)"
+cd "$D" && exec "$PY" -m gamefix "$@"

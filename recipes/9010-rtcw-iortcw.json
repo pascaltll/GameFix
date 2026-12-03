@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "rtcw-iortcw",
+  "name": "iortcw (motor moderno, build Windows vía Proton)",
+  "game": "Return to Castle Wolfenstein",
+  "appid": 9010,
+  "installdir": "Return to Castle Wolfenstein",
+  "detect": [
+    "WolfSP.exe"
+  ],
+  "description": "Motor de código abierto iortcw: resoluciones modernas, 64 bits y arreglos. Se usa el build de Windows con Proton porque el nativo de Linux falla en un jugador («VM_Create on UI failed», issues #43 y #84).",
+  "source": {
+    "type": "github-release",
+    "repo": "iortcw/iortcw",
+    "asset": "iortcw-*-win-x64.zip"
+  },
+  "strip": "iortcw-*-win-x64",
+  "vars": {
+    "main": {
+      "candidates": [
+        "Main",
+        "main",
+        "MAIN"
+      ],
+      "contains": "pak0.pk3"
+    }
+  },
+  "install": [
+    {
+      "from": "*.exe"
+    },
+    {
+      "from": "*.dll"
+    },
+    {
+      "from": "Main/**",
+      "to": "{main}"
+    }
+  ],
+  "notes": "Steam sigue abriendo WolfSP.exe. Para jugar con iortcw, en Propiedades › Opciones de lanzamiento: bash -c 'exec \"${@/WolfSP.exe/ioWolfSP.x64.exe}\"' -- %command%",
+  "links": [
+    "https://github.com/iortcw/iortcw"
+  ]
+}
