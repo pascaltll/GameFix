@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+- **Sección GameFix en la página del juego de Steam** (bajo la cabecera con Jugar), solo en juegos con receta: estado de un vistazo (color y texto) y «Ver arreglos» abre un diálogo con los mismos bloques que el panel (aplicar, adoptar, deshacer). Se engancha a la ruta `/library/app/:appid`; todo protegido: si Steam cambia su árbol, la sección no aparece y se anota en el registro. Sin confirmar en el equipo.
+- Descargas desde el panel: el Python de Decky no encontraba los certificados del sistema (`CERTIFICATE_VERIFY_FAILED` al bajar SilentPatch); ahora se le indica el archivo de certificados del sistema (se sigue verificando).
+- El código de los bloques se comparte entre el panel y la página del juego (`src/fixui.tsx`).
+
 ## 0.2.0
 - Recetas con **ajustes de .ini** (`ini`: archivo, sección, clave, valor; `create` para crearlo): se aplican tras copiar los archivos, conservando comentarios, orden, estilo y finales de línea. Si el .ini es del juego se guarda el original; al deshacer vuelve entero, o solo nuestras claves si lo tocaste después.
 - **Opciones de lanzamiento de Steam** (`launch_options`, con `%command%`): el panel las lee de Steam, las combina con las que ya tenías (lo tuyo se conserva), las pone y las anota; al deshacer vuelven las anteriores, salvo que las cambiaras a mano.

@@ -57,7 +57,24 @@ def _get(url: str, timeout: int = 20):
             or url.startswith("https://objects.githubusercontent.com/") or url.startswith("https://release-assets.githubusercontent.com/")):
         raise SourceError("dirección no permitida: " + url)
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/vnd.github+json"})
-    return urllib.request.urlopen(req, timeout=timeout)
+    return urllib.request.urlopen(req, timeout=timeout, context=_ssl_context())
+
+
+_CA_BUNDLES = ("/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
+               "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", "/etc/ssl/cert.pem")
+
+
+def _ssl_context():
+    """El Python que trae Decky (empaquetado) no sabe dónde están los certificados del sistema: sin esto, toda descarga
+    falla con CERTIFICATE_VERIFY_FAILED desde el panel (en la terminal sí iba). Se verifica igual; solo se indica el archivo."""
+    import ssl
+    paths_ = ssl.get_default_verify_paths()
+    if (paths_.cafile and os.path.isfile(paths_.cafile)) or (paths_.capath and os.path.isdir(paths_.capath) and os.listdir(paths_.capath)):
+        return ssl.create_default_context()
+    for ca in _CA_BUNDLES:
+        if os.path.isfile(ca):
+            return ssl.create_default_context(cafile=ca)
+    return ssl.create_default_context()
 
 
 def _lock_path():
