@@ -1,12 +1,23 @@
 # GameFix
 
-Parches y arreglos de juegos de Steam con un toque, para el modo juego (app de [QAM Rail](https://github.com/pascaltll/qam-rail)).
+Parches y arreglos de juegos de Steam con un toque, para el modo juego: **plugin de Decky** (sale en la columna de plugins
+del QAM, también con [QAM Rail](https://github.com/pascaltll/qam-rail)) y orden de terminal `bin/gamefix`.
 Cada arreglo es una **receta** (un JSON por juego, con su appid de Steam). El motor encuentra el juego, consigue el parche
 (zip local o release de GitHub), guarda una copia de todo lo que sustituye y lo deja aplicado. **Deshacer** devuelve el juego
 a como estaba.
 
 Idea tomada de las bases de datos de arreglos por juego como [Protontweaks DB](https://github.com/ribbon-studios/protontweaks-db)
 y [Heroic known-fixes](https://github.com/Heroic-Games-Launcher/known-fixes): motor y recetas separados.
+
+## Instalar el plugin
+
+```
+tools/empaquetar.sh          # → out/GameFix-<versión>.zip
+tools/instalar.sh            # copia a ~/homebrew/plugins/GameFix (sudo) y reinicia Decky una vez
+```
+
+En el panel: un bloque por juego instalado con receta, su estado y la acción que toca (Aplicar, Adoptar, Deshacer).
+Antes de cambiar nada se enseña qué va a pasar y se pide confirmar.
 
 ## Uso (terminal)
 

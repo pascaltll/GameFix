@@ -1,0 +1,11 @@
+{
+  "name": "GameFix",
+  "author": "pascaltll",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["mods", "fixes", "games"],
+    "description": "Parches y arreglos de juegos de Steam con un toque: recetas por juego, copia de los originales y deshacer.",
+    "image": ""
+  }
+}

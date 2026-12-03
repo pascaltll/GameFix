@@ -1,0 +1,31 @@
+{
+  "name": "gamefix",
+  "version": "0.1.0",
+  "description": "Parches y arreglos de juegos de Steam con un toque (plugin de Decky).",
+  "type": "module",
+  "scripts": {
+    "build": "rollup -c",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@decky/rollup": "^1.0.2",
+    "@decky/ui": "^4.12.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/webpack": "^5.28.5",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-icons": "^5.7.0",
+    "rollup": "^4.64.5",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@decky/api": "^1.1.3",
+    "tslib": "^2.7.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pascaltll/GameFix"
+  }
+}

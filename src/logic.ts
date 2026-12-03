@@ -1,0 +1,35 @@
+// GameFix · tipos y lógica pura del panel (sin React), probada aparte.
+export type State = "no_instalado" | "sin_aplicar" | "ya_puesto" | "aplicado" | "modificado";
+export interface Fix {
+  id: string; name: string; game: string; appid: string; state: State; installed: boolean; in_steam: boolean;
+  description: string; notes: string; why?: string; changed?: string[]; version?: string; source: string;
+}
+export interface Lista { version: string; fixes: Fix[]; mods_dirs: string[] }
+export interface Report {
+  dry_run?: boolean; copied?: string[]; same?: string[]; backed_up?: string[];
+  restored?: string[]; removed?: string[]; kept_changed?: string[]; missing_backup?: string[];
+}
+export interface Res { ok: boolean; error?: string; report?: Report; status?: Fix }
+
+export const STATE_TEXT: Record<State, string> = {
+  no_instalado: "Juego no instalado",
+  sin_aplicar: "Sin aplicar",
+  ya_puesto: "Ya puesto a mano (sin registrar)",
+  aplicado: "Aplicado",
+  modificado: "Aplicado, pero con archivos cambiados",
+};
+/** Resumen legible de un informe del motor (pura; probada). */
+export function summary(r: Report | undefined): string[] {
+  if (!r) return [];
+  const n = (a?: string[]) => (a ? a.length : 0);
+  const out: string[] = [];
+  if (n(r.copied)) out.push(`${n(r.copied)} archivo(s) del parche se copiarán: ${r.copied!.slice(0, 4).join(", ")}${n(r.copied) > 4 ? "…" : ""}`);
+  if (n(r.backed_up)) out.push(`${n(r.backed_up)} original(es) se guardarán antes: ${r.backed_up!.slice(0, 4).join(", ")}`);
+  if (n(r.same)) out.push(`${n(r.same)} ya estaban iguales (no se tocan)`);
+  if (n(r.restored)) out.push(`${n(r.restored)} original(es) volverán a su sitio`);
+  if (n(r.removed)) out.push(`${n(r.removed)} archivo(s) del parche se quitarán`);
+  if (n(r.kept_changed)) out.push(`${n(r.kept_changed)} cambiado(s) por ti: se dejan como están`);
+  if (n(r.missing_backup)) out.push(`ATENCIÓN: falta la copia de ${n(r.missing_backup)} original(es)`);
+  return out.length ? out : ["Nada que cambiar."];
+}
+

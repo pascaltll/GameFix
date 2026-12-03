@@ -6,4 +6,6 @@
   estados (no instalado, sin aplicar, ya puesto, aplicado, modificado), no parchea con el juego abierto.
 - Recetas: Dead Space (2008) Vsync-Lag-Fix (DxWrapper) y Return to Castle Wolfenstein con iortcw (build Windows vía Proton),
   pasadas de los scripts `install_mod.sh` y `patch_rtcw.sh`.
-- Terminal (`bin/gamefix`) y `--qam-status` para QAM Rail; empaquetado para QAM (estable y dev).
+- Plugin de Decky (sin root: corre como el usuario): panel con un bloque por juego, estado y Aplicar / Adoptar / Deshacer
+  con confirmación previa que enseña qué archivos se copian, guardan o quitan. `tools/empaquetar.sh` y `tools/instalar.sh`.
+- Terminal (`bin/gamefix`) y `--qam-status`.
