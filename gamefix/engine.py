@@ -287,6 +287,10 @@ def apply(recipe: dict, dry_run: bool = False, cfg: dict | None = None) -> dict:
     gd = g["dir"]
     if not dry_run and steam.game_running(gd):
         raise FixError("Cierra %s antes de parchearlo" % recipe["game"])
+    miss = missing_requires(recipe)
+    if miss:
+        names = [(load_recipes().get(m) or {}).get("name", m) for m in miss]
+        raise FixError("Antes hay que aplicar: %s" % ", ".join(names))
     src = sources.resolve(recipe["source"], cfg) if recipe.get("install") else {"path": "", "version": "", "sha256": ""}
     st = load_state()
     prev = st.get(recipe["id"]) or {}
@@ -493,4 +497,13 @@ def status(recipe: dict) -> dict:
         out["launch"] = rec.get("launch") or {}
     else:
         out["state"] = ("ya_puesto" if already_present(recipe, g["dir"]) else "sin_aplicar") if g else "no_instalado"
+    missing = missing_requires(recipe)
+    if missing and not rec:
+        out["requires_missing"] = missing
     return out
+
+
+def missing_requires(recipe: dict) -> list:
+    """Recetas que deben estar aplicadas antes (p. ej. el cargador de .asi que trae otra receta)."""
+    st = load_state()
+    return [r for r in recipe.get("requires") or [] if r not in st]

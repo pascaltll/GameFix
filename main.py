@@ -36,7 +36,7 @@ def _lista() -> dict:
     rs = engine.load_recipes()
     rows = [_row(r) for r in rs.values()]
     order = {"modificado": 0, "sin_aplicar": 1, "ya_puesto": 2, "aplicado": 3, "no_instalado": 9}
-    rows.sort(key=lambda s: (order.get(s["state"], 5), s["game"].lower()))
+    rows.sort(key=lambda s: (order.get(s["state"], 5), s["game"].lower(), len(rs[s["id"]].get("requires") or [])))
     return {"version": __version__, "fixes": rows, "mods_dirs": paths.load_config().get("mods_dirs", [])}
 
 

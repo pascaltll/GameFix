@@ -1,0 +1,13 @@
+{
+  "id": "gta3-silentpatch",
+  "name": "SilentPatch",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": ["gta3.exe"],
+  "requires": ["gta3-widescreenfix"],
+  "description": "Cientos de errores corregidos: cuelgues en equipos modernos, coches que no reciben la luz, colores del Steam, subtítulos, frecuencia de la pantalla. CookiePLMonster (MIT).",
+  "notes": "Es un .asi: lo carga el cargador que pone «Widescreen Fix» (aplica ese primero).",
+  "links": ["https://github.com/CookiePLMonster/SilentPatch/releases"],
+  "source": {"type": "github-release", "repo": "CookiePLMonster/SilentPatch", "tag": "1.1-BUILD34.1-SA", "asset": "SilentPatchIII.zip"},
+  "install": [{"from": "*.asi", "to": "scripts"}, {"from": "*.ini", "to": "scripts"}]
+}

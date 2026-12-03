@@ -1,0 +1,16 @@
+{
+  "id": "gta3-widescreenfix",
+  "name": "Widescreen Fix + cargador de mods",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": ["gta3.exe"],
+  "description": "Pantalla ancha 16:9 sin estirar (HUD, menús y radar corregidos), SMAA, sin pantallas de carga entre islas y objetos que ya no desaparecen. Trae Ultimate ASI Loader (d3d8.dll con d3d8to9), que carga los demás mods de scripts/. ThirteenAG (MIT).",
+  "notes": "Proton ignora el d3d8.dll del juego si no se le dice: GameFix pone la opción de lanzamiento WINEDLLOVERRIDES y la quita al deshacer.",
+  "links": ["https://github.com/ThirteenAG/WidescreenFixesPack/releases/tag/gta3"],
+  "source": {"type": "github-release", "repo": "ThirteenAG/WidescreenFixesPack", "tag": "gta3", "asset": "GTA3.WidescreenFix.zip"},
+  "install": [{"from": "d3d8.dll"}, {"from": "scripts/**", "to": "scripts"}],
+  "ini": [
+    {"file": "scripts/GTA3.WidescreenFix.ini", "section": "GRAPHICS", "key": "HideAABug", "value": "0"}
+  ],
+  "launch_options": "WINEDLLOVERRIDES=\"d3d8=n,b\" %command%"
+}

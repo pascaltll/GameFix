@@ -77,3 +77,17 @@ def test_ini_que_trae_el_parche(mundo):  # noqa: F811
     assert engine.status(r)["state"] == "aplicado"
     engine.undo(r)
     assert not (g / "nuevo.ini").exists()
+
+
+def test_requires_otra_receta(mundo, monkeypatch):  # noqa: F811
+    base = dict(mundo["receta"])
+    hija = {"id": "hija", "name": "Hija", "game": "Juego", "appid": 123, "detect": ["Juego.exe"], "requires": ["juego-fix"],
+            "ini": [{"file": "otro.ini", "section": "A", "key": "b", "value": "1", "create": True}]}
+    monkeypatch.setattr(engine, "load_recipes", lambda: {"juego-fix": base, "hija": hija})
+    assert engine.status(hija)["requires_missing"] == ["juego-fix"]
+    import pytest
+    with pytest.raises(engine.FixError):
+        engine.apply(hija)
+    engine.apply(base)
+    engine.apply(hija)
+    assert engine.status(hija)["state"] == "aplicado"

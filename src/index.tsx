@@ -43,7 +43,8 @@ function confirmar(title: string, lines: string[], ok: string, onOK: () => void)
 
 const FixBlock = ({ f, busy, run }: { f: Fix; busy: boolean; run: (f: Fix, undo: boolean) => void }) => {
   const actions: Array<[string, boolean]> = [];
-  if (f.state === "sin_aplicar") actions.push(["Aplicar", false]);
+  const blocked = !!f.requires_missing?.length;
+  if (f.state === "sin_aplicar" && !blocked) actions.push(["Aplicar", false]);
   if (f.state === "ya_puesto") actions.push(["Adoptar (registrar sin copiar)", false]);
   if (f.state === "modificado") actions.push(["Volver a aplicar", false]);
   if (f.state === "aplicado" || f.state === "modificado") actions.push(["Deshacer", true]);
@@ -66,6 +67,7 @@ const FixBlock = ({ f, busy, run }: { f: Fix; busy: boolean; run: (f: Fix, undo:
           {f.launch_options ? <div>Opciones de lanzamiento: <code>{f.launch?.set || f.launch_options}</code></div> : null}
         </div></PanelSectionRow>
       ) : null}
+      {blocked ? <PanelSectionRow><div style={{ fontSize: 12, color: "#f5c542" }}>Aplica antes el otro arreglo de este juego (lo necesita).</div></PanelSectionRow> : null}
       {f.notes ? <PanelSectionRow><div style={{ fontSize: 12, opacity: 0.8 }}>{f.notes}</div></PanelSectionRow> : null}
       {actions.map(([label, undo]) => (
         <PanelSectionRow key={label}>

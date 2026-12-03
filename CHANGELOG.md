@@ -4,6 +4,8 @@
 - Recetas con **ajustes de .ini** (`ini`: archivo, sección, clave, valor; `create` para crearlo): se aplican tras copiar los archivos, conservando comentarios, orden, estilo y finales de línea. Si el .ini es del juego se guarda el original; al deshacer vuelve entero, o solo nuestras claves si lo tocaste después.
 - **Opciones de lanzamiento de Steam** (`launch_options`, con `%command%`): el panel las lee de Steam, las combina con las que ya tenías (lo tuyo se conserva), las pone y las anota; al deshacer vuelven las anteriores, salvo que las cambiaras a mano.
 - Recetas solo de ajustes (sin archivos) permitidas. RTCW pone sola la opción que cambia WolfSP.exe por ioWolfSP.x64.exe.
+- Recetas que dependen de otra (`requires`): no se aplican hasta que la otra esté puesta; el panel lo avisa y las ordena.
+- **GTA III (Steam, 12100)**: Widescreen Fix de ThirteenAG (cargador de mods d3d8.dll, 16:9, SMAA, sin cargas entre islas; ajuste HideAABug=0 y opción de lanzamiento `WINEDLLOVERRIDES="d3d8=n,b"`) y SilentPatch de CookiePLMonster (en scripts/, requiere el anterior). Sin confirmar en el juego.
 - El diálogo de confirmación y la terminal enseñan cada ajuste (`valor anterior → nuevo`) y las opciones de lanzamiento.
 
 ## 0.1.2
