@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.1
+- Panel: el estado va en su propia línea (pastilla de color) y la descripción a todo lo ancho; antes el estado a la derecha apretaba la descripción en una columna estrecha.
+
 ## 0.1.0 (en desarrollo)
 - Motor: recetas JSON por appid, búsqueda del juego por los manifiestos de Steam (sin recorrer el disco), fuentes zip local
   y release de GitHub (caché y SHA-256 fijado), plan de archivos con `*`/`**` y variables, copia de originales, deshacer,

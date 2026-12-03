@@ -31,11 +31,14 @@ const FixBlock = ({ f, busy, run }: { f: Fix; busy: boolean; run: (f: Fix, undo:
   if (f.state === "aplicado" || f.state === "modificado") actions.push(["Deshacer", true]);
   return (
     <PanelSection title={f.game}>
+      {/* 0.1.1: estado en su propia línea y descripción a todo lo ancho (antes el estado a la derecha la apretaba en una columna) */}
       <PanelSectionRow>
-        <Field label={f.name} description={f.description} bottomSeparator="none" focusable={!actions.length}>
-          <span style={{ color: STATE_COLOR[f.state], fontWeight: 600 }}>{STATE_TEXT[f.state]}</span>
+        <Field label={f.name} bottomSeparator="none" focusable={!actions.length} childrenLayout="below">
+          <div style={{ display: "inline-block", padding: "2px 10px", borderRadius: 12, fontSize: 13, fontWeight: 600,
+                        color: STATE_COLOR[f.state], border: `1px solid ${STATE_COLOR[f.state]}` }}>{STATE_TEXT[f.state]}</div>
         </Field>
       </PanelSectionRow>
+      {f.description ? <PanelSectionRow><div style={{ fontSize: 12, lineHeight: 1.35, opacity: 0.75 }}>{f.description}</div></PanelSectionRow> : null}
       {f.state === "modificado" && f.changed?.length ? (
         <PanelSectionRow><div style={{ fontSize: 12, color: "#ff9b54" }}>Cambiados: {f.changed.slice(0, 4).join(", ")} (¿una actualización de Steam?)</div></PanelSectionRow>
       ) : null}
