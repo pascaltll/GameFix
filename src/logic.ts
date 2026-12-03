@@ -23,6 +23,11 @@ export function summary(r: Report | undefined): string[] {
   if (!r) return [];
   const n = (a?: string[]) => (a ? a.length : 0);
   const out: string[] = [];
+  // 0.1.2: parche ya puesto a mano (todo igual, nada que copiar): decirlo claro en vez de «N ya estaban iguales».
+  if (!n(r.copied) && n(r.same) && !n(r.restored) && !n(r.removed)) {
+    return [`El parche ya está puesto: sus ${n(r.same)} archivos (${r.same!.slice(0, 4).join(", ")}) son idénticos a los del zip.`,
+            "No se copia nada. Al confirmar, GameFix lo registra como suyo para que puedas deshacerlo desde aquí."];
+  }
   if (n(r.copied)) out.push(`${n(r.copied)} archivo(s) del parche se copiarán: ${r.copied!.slice(0, 4).join(", ")}${n(r.copied) > 4 ? "…" : ""}`);
   if (n(r.backed_up)) out.push(`${n(r.backed_up)} original(es) se guardarán antes: ${r.backed_up!.slice(0, 4).join(", ")}`);
   if (n(r.same)) out.push(`${n(r.same)} ya estaban iguales (no se tocan)`);

@@ -69,11 +69,11 @@ const Content = () => {
       setBusy("");
       if (!pre.ok) { toaster.toast({ title: f.game, body: pre.error || "No se pudo" }); return; }
       const title = undo ? `Deshacer en ${f.game}` : `${f.name} en ${f.game}`;
-      confirmar(title, summary(pre.report), undo ? "Deshacer" : "Aplicar", () => {
+      confirmar(title, summary(pre.report), undo ? "Deshacer" : (f.state === "ya_puesto" ? "Adoptar" : "Aplicar"), () => {
         setBusy(f.id);
         fn(f.id, false).then((r) => {
           setBusy("");
-          toaster.toast({ title: f.game, body: r.ok ? (undo ? "Vuelve a su estado original" : "Parche aplicado") : (r.error || "No se pudo") });
+          toaster.toast({ title: f.game, body: r.ok ? (undo ? "Vuelve a su estado original" : (f.state === "ya_puesto" ? "Parche registrado: ya puedes deshacerlo desde aquí" : "Parche aplicado")) : (r.error || "No se pudo") });
           load();
         }, (e) => { setBusy(""); toaster.toast({ title: f.game, body: String(e) }); });
       });

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.2
+- Adoptar un parche ya puesto a mano: el diálogo lo dice claro («El parche ya está puesto… no se copia nada; GameFix lo registra para poder deshacerlo») en vez de «3 ya estaban iguales», y el botón dice «Adoptar».
+
 ## 0.1.1
 - Panel: el estado va en su propia línea (pastilla de color) y la descripción a todo lo ancho; antes el estado a la derecha apretaba la descripción en una columna estrecha.
 
