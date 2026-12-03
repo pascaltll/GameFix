@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2
+- Página del juego: el borde izquierdo genérico (barra de 4 px de un color) pasa a ser **un segmento por parche**, en el orden en que se aplican, cada uno con el color de su estado y un brillo suave. Si una actualización cambia un parche, solo su segmento se vuelve naranja. Elegido entre 8 variantes probadas sobre la página real.
+
 ## 0.3.1
 - Página del juego: comprobada en la Ally (GTA III): la franja aparece sobre la barra de Jugar con el estado correcto. El diálogo se abría desplazado hacia abajo (el foco caía en «Cerrar» y SilentPatch quedaba fuera de la vista): se quita el botón (B cierra), los bloques no repiten el nombre del juego ni las notas, y la franja nombra los arreglos en el orden en que se aplican.
 - Panel: una receta sin archivos (solo `ini`/`launch_options`) rompía la lista (`source` faltante); arreglado.

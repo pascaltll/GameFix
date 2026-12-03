@@ -53,19 +53,28 @@ const GameFixSection = ({ appid }: { appid: string }) => {
   const { fixes, load } = useFixes(appid);
   if (!fixes || !fixes.length) return null;
   const v = verdict(fixes);
+  const ordered = [...fixes].sort((a, b) => (a.requires?.length ?? 0) - (b.requires?.length ?? 0));
   const open = () => showModal(<FixesModal appid={appid} onChange={load} />);
   return (
     <Focusable
-      style={{ display: "flex", alignItems: "center", gap: 14, margin: "12px 2.8vw 0", padding: "10px 16px",
-               borderRadius: 6, background: "rgba(14,20,27,0.82)", borderLeft: `4px solid ${v.color}` }}
+      style={{ position: "relative", display: "flex", alignItems: "center", gap: 14, margin: "12px 2.8vw 0",
+               padding: "10px 16px 10px 20px", borderRadius: 6, background: "rgba(14,20,27,0.82)" }}
       flow-children="horizontal"
     >
+      {/* 0.3.2: acento izquierdo = un segmento por parche (en orden de aplicación) con el color y el brillo de su estado */}
+      <div style={{ position: "absolute", left: 0, top: 8, bottom: 8, width: 3, display: "flex", flexDirection: "column",
+                    gap: 4, pointerEvents: "none" }}>
+        {ordered.map((f) => (
+          <div key={f.id} style={{ flex: 1, borderRadius: 3, background: STATE_COLOR[f.state],
+                                   boxShadow: `0 0 10px 1px ${STATE_COLOR[f.state]}99` }} />
+        ))}
+      </div>
       <FaWrench style={{ fontSize: 20, opacity: 0.85 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 700, fontSize: 15 }}>GameFix</div>
         <div style={{ fontSize: 13, color: v.color }}>{v.text}</div>
         <div style={{ fontSize: 12, opacity: 0.65, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {[...fixes].sort((a, b) => (a.requires?.length ?? 0) - (b.requires?.length ?? 0)).map((f) => f.name).join(" · ")}
+          {ordered.map((f) => f.name).join(" · ")}
         </div>
       </div>
       <DialogButton style={{ width: "auto", minWidth: 160 }} onClick={open}>Ver arreglos</DialogButton>
