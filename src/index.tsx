@@ -2,44 +2,51 @@
 // Deshacer). Antes de cambiar nada se pide una prueba al backend y se enseña qué va a pasar en un diálogo de confirmación.
 // 0.3.0: además, una sección en la página de cada juego de Steam con receta (gamepage.tsx).
 import { definePlugin, routerHook } from "@decky/api";
-import { ButtonItem, Field, PanelSection, PanelSectionRow, staticClasses } from "@decky/ui";
+import { ButtonItem, PanelSection, PanelSectionRow, staticClasses } from "@decky/ui";
 import { useCallback, useEffect, useState } from "react";
 import { FaWrench } from "react-icons/fa";
 
-import { FixBlock, lista, runFix } from "./fixui";
+import { lista, STATE_COLOR } from "./fixui";
 import { installGamePage } from "./gamepage";
-import type { Fix, Lista } from "./logic";
+import { gameVerdict, groupByGame, type Lista } from "./logic";
+import { GameFixPage, openGameFix, PAGE_ROUTE, Segments } from "./page";
 
+// 0.4.0: el panel es un resumen por juego; todo el detalle (dependencias, compatibilidad, acciones) está en la página.
 const Content = () => {
   const [data, setData] = useState<Lista | null>(null);
   const [err, setErr] = useState("");
-  const [busy, setBusy] = useState("");
-
   const load = useCallback(() => {
     lista().then((d) => { setData(d); setErr(""); }, (e) => setErr(String(e)));
   }, []);
   useEffect(load, [load]);
 
-  const run = useCallback((f: Fix, undo: boolean) => runFix(f, undo, setBusy, load), [load]);
-
   if (err) return <PanelSection><PanelSectionRow><div>Error: {err}</div></PanelSectionRow></PanelSection>;
   if (!data) return <PanelSection><PanelSectionRow><div>Buscando tus juegos…</div></PanelSectionRow></PanelSection>;
-  const mine = data.fixes.filter((f) => f.installed);
-  const others = data.fixes.filter((f) => !f.installed);
+  const games = groupByGame(data.fixes);
+  const TONE = { ok: STATE_COLOR.aplicado, pend: STATE_COLOR.sin_aplicar, warn: STATE_COLOR.modificado, off: STATE_COLOR.no_instalado };
   return (
     <>
-      {mine.length ? mine.map((f) => <FixBlock key={f.id} f={f} busy={busy === f.id} run={run} />) : (
-        <PanelSection><PanelSectionRow><div>Ninguno de tus juegos instalados tiene un arreglo todavía.</div></PanelSectionRow></PanelSection>
-      )}
-      {others.length ? (
-        <PanelSection title="Otros arreglos (juego no instalado)">
-          {others.map((f) => (
-            <PanelSectionRow key={f.id}>
-              <Field label={f.game} description={f.name} focusable bottomSeparator="none" />
+      <PanelSection>
+        <PanelSectionRow><ButtonItem layout="below" onClick={() => openGameFix()}>Abrir GameFix (pantalla completa)</ButtonItem></PanelSectionRow>
+      </PanelSection>
+      <PanelSection title="Tus juegos">
+        {games.map((g) => {
+          const v = gameVerdict(g.fixes);
+          return (
+            <PanelSectionRow key={g.appid}>
+              <ButtonItem layout="below" onClick={() => openGameFix(g.appid)}>
+                <div style={{ display: "flex", alignItems: "stretch", gap: 10, textAlign: "left" }}>
+                  <Segments fixes={g.fixes} height="auto" />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.game}</div>
+                    <div style={{ fontSize: 11, color: TONE[v.tone] }}>{v.text}</div>
+                  </div>
+                </div>
+              </ButtonItem>
             </PanelSectionRow>
-          ))}
-        </PanelSection>
-      ) : null}
+          );
+        })}
+      </PanelSection>
       <PanelSection>
         <PanelSectionRow><ButtonItem layout="below" onClick={load}>Volver a comprobar</ButtonItem></PanelSectionRow>
         <PanelSectionRow>
@@ -52,11 +59,12 @@ const Content = () => {
 
 export default definePlugin(() => {
   const uninstall = installGamePage(routerHook);
+  routerHook.addRoute(PAGE_ROUTE, GameFixPage, { exact: true });
   return {
   name: "GameFix",
   titleView: <div className={staticClasses.Title}>GameFix</div>,
   content: <Content />,
   icon: <FaWrench />,
-  onDismount() { uninstall(); },
+  onDismount() { uninstall(); routerHook.removeRoute(PAGE_ROUTE); },
   };
 });

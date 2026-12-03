@@ -26,6 +26,8 @@ class FixError(Exception):
 # ---------- recetas ----------
 
 REQUIRED = ("id", "name", "game", "appid")
+CATEGORIES = ("graficos", "controles", "estabilidad", "motor", "rendimiento", "audio", "contenido")
+COMPAT = ("funciona", "parcial", "sin_probar", "no_funciona")
 
 
 def validate_recipe(r: dict) -> list:
@@ -47,8 +49,16 @@ def validate_recipe(r: dict) -> list:
         to = str(st.get("to", ""))
         if to.startswith("/") or ".." in to.replace("\\", "/").split("/"):
             errs.append("paso %d: destino fuera de la carpeta del juego" % (i + 1))
-    if r.get("source") and r["source"].get("type") not in ("local", "github-release"):
+    if r.get("source") and r["source"].get("type") not in ("local", "github-release", "url"):
         errs.append("fuente desconocida")
+    if r.get("source", {}).get("type") == "url" and not (str(r["source"].get("url", "")).startswith("https://")
+                                                         and len(str(r["source"].get("sha256", ""))) == 64):
+        errs.append("fuente «url»: hace falta https y «sha256»")
+    if r.get("category") and r["category"] not in CATEGORIES:
+        errs.append("categoría desconocida: %s" % r["category"])
+    c = r.get("compat")
+    if c is not None and (not isinstance(c, dict) or c.get("status") not in COMPAT):
+        errs.append("«compat.status» debe ser uno de: %s" % ", ".join(COMPAT))
     for i, e in enumerate(r.get("ini") or []):
         if not isinstance(e, dict) or not all(k in e for k in ("file", "key", "value")):
             errs.append("ini %d: hacen falta «file», «key» y «value»" % (i + 1))
@@ -291,6 +301,9 @@ def apply(recipe: dict, dry_run: bool = False, cfg: dict | None = None) -> dict:
     if miss:
         names = [(load_recipes().get(m) or {}).get("name", m) for m in miss]
         raise FixError("Antes hay que aplicar: %s" % ", ".join(names))
+    clash = active_conflicts(recipe)
+    if clash:
+        raise FixError("Choca con %s, que está aplicado: deshazlo antes" % ", ".join(_names(clash)))
     src = sources.resolve(recipe["source"], cfg) if recipe.get("install") else {"path": "", "version": "", "sha256": ""}
     st = load_state()
     prev = st.get(recipe["id"]) or {}
@@ -305,6 +318,11 @@ def apply(recipe: dict, dry_run: bool = False, cfg: dict | None = None) -> dict:
         report = {"recipe": recipe["id"], "game_dir": gd, "dry_run": dry_run, "copied": [], "same": [], "backed_up": [],
                   "ini_changes": [], "ini_same": [], "launch_options": recipe.get("launch_options") or ""}
         files = []
+        owners = files_owned_by_others(recipe["id"], gd)
+        for s_, rel in plan:
+            if rel in owners and sources.sha256(os.path.join(gd, rel)) != sources.sha256(s_):
+                raise FixError("«%s» ya lo puso %s y este parche trae otro distinto: no son compatibles"
+                               % (rel, _names([owners[rel]])[0]))
         for s, rel in plan:
             dst = os.path.join(gd, rel)
             h_new = sources.sha256(s)
@@ -350,6 +368,10 @@ def undo(recipe: dict, dry_run: bool = False) -> dict:
     gd = rec["game_dir"]
     if not dry_run and steam.game_running(gd):
         raise FixError("Cierra %s antes de deshacer el parche" % recipe["game"])
+    deps = [rid for rid, r in load_recipes().items() if recipe["id"] in (r.get("requires") or []) and rid in st]
+    if deps:
+        raise FixError("%s lo necesita: deshazlo antes" % ", ".join(_names(deps)))
+    shared = files_owned_by_others(recipe["id"], gd)
     bdir = os.path.join(paths.backups_dir(), recipe["id"])
     report = {"recipe": recipe["id"], "restored": [], "removed": [], "kept_changed": [], "missing_backup": []}
     def revert_keys(f, dst):
@@ -377,6 +399,8 @@ def undo(recipe: dict, dry_run: bool = False) -> dict:
                 report["missing_backup"].append(f["path"])
         elif cur is None:
             continue
+        elif f["path"] in shared:
+            report.setdefault("kept_shared", []).append(f["path"])  # también es de otro parche aplicado
         elif cur == f["sha256"]:
             report["removed"].append(f["path"])
             if not dry_run:
@@ -403,6 +427,9 @@ def _offline_source(recipe: dict, cfg: dict):
     try:
         if src["type"] == "local":
             return sources.resolve(src, cfg)
+        if src["type"] == "url":
+            p = sources.url_cache_path(src["url"])
+            return {"path": p, "version": src.get("version", ""), "sha256": src["sha256"]} if os.path.isfile(p) and sources.sha256(p) == src["sha256"] else None
         cdir = os.path.join(paths.cache_dir(), "downloads", src["repo"].replace("/", "_"))
         cached = sorted(f for f in os.listdir(cdir) if fnmatch.fnmatch(f, src["asset"])) if os.path.isdir(cdir) else []
         if cached:
@@ -477,7 +504,11 @@ def merge_launch(current: str, wanted: str) -> str:
 def status(recipe: dict) -> dict:
     """Estado: no_instalado | sin_aplicar | ya_puesto (idéntico, puesto a mano) | aplicado | modificado (cambiado desde que se aplicó)."""
     out = {"id": recipe["id"], "name": recipe["name"], "game": recipe["game"], "appid": str(recipe["appid"]),
-           "launch_options": recipe.get("launch_options") or "", "ini": len(recipe.get("ini") or [])}
+           "launch_options": recipe.get("launch_options") or "", "ini": len(recipe.get("ini") or []),
+           "category": recipe.get("category", ""), "compat": recipe.get("compat") or {"status": "sin_probar"},
+           "report": load_reports().get(recipe["id"]) or {}, "relations": relations(recipe),
+           "changes": {"install": len(recipe.get("install") or []), "ini": len(recipe.get("ini") or []),
+                       "launch": bool(recipe.get("launch_options"))}}
     rec = load_state().get(recipe["id"])
     g, why = find(recipe)
     out["installed"] = bool(g)
@@ -507,3 +538,93 @@ def missing_requires(recipe: dict) -> list:
     """Recetas que deben estar aplicadas antes (p. ej. el cargador de .asi que trae otra receta)."""
     st = load_state()
     return [r for r in recipe.get("requires") or [] if r not in st]
+
+
+def _names(ids) -> list:
+    rs = load_recipes()
+    return [(rs.get(i) or {}).get("name", i) for i in ids]
+
+
+def files_owned_by_others(rid: str, game_dir: str) -> dict:
+    """Archivos que otras recetas aplicadas pusieron en la misma carpeta de juego → id de la receta."""
+    out = {}
+    for oid, rec in load_state().items():
+        if oid != rid and rec.get("game_dir") == game_dir:
+            for f in rec.get("files", []):
+                if not f.get("ini"):
+                    out[f["path"]] = oid
+    return out
+
+
+def active_conflicts(recipe: dict) -> list:
+    """Recetas aplicadas que chocan con esta (declarado en cualquiera de las dos)."""
+    st, rs = load_state(), load_recipes()
+    out = []
+    for oid in st:
+        if oid == recipe["id"]:
+            continue
+        other = rs.get(oid) or {}
+        if oid in (recipe.get("conflicts") or []) or recipe["id"] in (other.get("conflicts") or []):
+            out.append(oid)
+    return out
+
+
+def relations(recipe: dict, all_recipes: dict | None = None) -> dict:
+    """Para la interfaz: de qué depende, quién depende de ella, con qué choca y qué archivos comparte (puro sobre estado)."""
+    rs = all_recipes or load_recipes()
+    st = load_state()
+    same = {i: r for i, r in rs.items() if str(r.get("appid")) == str(recipe.get("appid")) and i != recipe["id"]}
+    req = [{"id": i, "name": (rs.get(i) or {}).get("name", i), "ok": i in st} for i in recipe.get("requires") or []]
+    by = [{"id": i, "name": r["name"], "applied": i in st} for i, r in same.items() if recipe["id"] in (r.get("requires") or [])]
+    conf = [{"id": i, "name": r["name"], "applied": i in st} for i, r in same.items()
+            if i in (recipe.get("conflicts") or []) or recipe["id"] in (r.get("conflicts") or [])]
+    mine = st.get(recipe["id"])
+    shared = []
+    if mine:
+        others = files_owned_by_others(recipe["id"], mine.get("game_dir", ""))
+        shared = sorted({f["path"] for f in mine.get("files", []) if f["path"] in others})
+    return {"requires": req, "required_by": by, "conflicts": conf, "shared_files": shared}
+
+
+def load_order(recipes: list) -> list:
+    """Puro (probado): ordena las recetas de un juego para que cada una vaya después de las que necesita."""
+    by_id = {r["id"]: r for r in recipes}
+    out, seen = [], set()
+
+    def visit(r, stack=()):
+        if r["id"] in seen or r["id"] in stack:
+            return
+        for d in r.get("requires") or []:
+            if d in by_id:
+                visit(by_id[d], stack + (r["id"],))
+        seen.add(r["id"])
+        out.append(r)
+    for r in sorted(recipes, key=lambda x: (len(x.get("requires") or []), x["name"].lower())):
+        visit(r)
+    return out
+
+
+def _reports_path():
+    return os.path.join(paths.state_dir(), "opiniones.json")
+
+
+def load_reports() -> dict:
+    try:
+        with open(_reports_path(), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def set_report(rid: str, result: str, note: str = "") -> dict:
+    """Tu resultado con un parche en este equipo: funciona | problemas | (vacío = borrar)."""
+    d = load_reports()
+    if result in ("funciona", "problemas"):
+        d[rid] = {"result": result, "note": note[:300], "at": int(time.time())}
+    else:
+        d.pop(rid, None)
+    os.makedirs(os.path.dirname(_reports_path()), exist_ok=True)
+    with open(_reports_path(), "w", encoding="utf-8") as fh:
+        json.dump(d, fh, ensure_ascii=False, indent=1)
+    paths.log("opinión", rid, result or "(borrada)", note[:80])
+    return d.get(rid) or {}

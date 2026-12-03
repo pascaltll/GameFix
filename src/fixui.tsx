@@ -123,3 +123,29 @@ export function runFix(f: Fix, undo: boolean, setBusy: (id: string) => void, loa
       });
     }, (e) => { setBusy(""); toaster.toast({ title: f.game, body: String(e) }); });
 }
+
+export const opinar = callable<[string, string, string], { result?: string }>("opinar");
+
+/** Aplica varios parches seguidos en orden de carga (las pruebas de los que dependen de otros fallarían antes de
+ *  aplicar el primero, por eso aquí se confirma la lista y se para en el primer error). */
+export function applyMany(fixes: Fix[], setBusy: (id: string) => void, load: () => void) {
+  if (!fixes.length) return;
+  const game = fixes[0].game;
+  const lines = fixes.map((f, i) => `${i + 1}. ${f.name}${f.state === "ya_puesto" ? " (ya puesto: solo se registra)" : ""}`);
+  lines.push("Se aplican en este orden; si uno falla, se para ahí. Cada uno se puede deshacer luego.");
+  confirmar(`Aplicar ${fixes.length} parche(s) en ${game}`, lines, "Aplicar todos", async () => {
+    const done: string[] = [];
+    for (const f of fixes) {
+      setBusy(f.id);
+      try {
+        const r = await aplicar(f.id, false);
+        if (!r.ok) { toaster.toast({ title: game, body: `${f.name}: ${r.error || "no se pudo"} (aplicados: ${done.length})` }); break; }
+        try { await applyLaunch(f); } catch { /* lo dice el registro */ }
+        done.push(f.name);
+      } catch (e) { toaster.toast({ title: game, body: `${f.name}: ${String(e)}` }); break; }
+    }
+    setBusy("");
+    if (done.length === fixes.length) toaster.toast({ title: game, body: `Aplicados: ${done.join(", ")}` });
+    load();
+  });
+}

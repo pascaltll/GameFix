@@ -5,7 +5,9 @@
   "game": "Dead Space (2008)",
   "appid": 17470,
   "installdir": "Dead Space",
-  "detect": ["Dead Space.exe"],
+  "detect": [
+    "Dead Space.exe"
+  ],
   "description": "Limita a 60 FPS, activa la sincronización vertical y quita la lentitud general; filtro anisótropo x16 y Direct3D 9Ex. DxWrapper v1.6.8300.25, configuración de Fjapo (2026).",
   "source": {
     "type": "local",
@@ -14,9 +16,23 @@
     "version": "2026-04-26"
   },
   "install": [
-    {"from": "d3d9.dll"},
-    {"from": "dxwrapper.dll"},
-    {"from": "dxwrapper.ini"}
+    {
+      "from": "d3d9.dll"
+    },
+    {
+      "from": "dxwrapper.dll"
+    },
+    {
+      "from": "dxwrapper.ini"
+    }
   ],
-  "links": ["https://github.com/elishacloud/dxwrapper"]
+  "links": [
+    "https://github.com/elishacloud/dxwrapper"
+  ],
+  "category": "rendimiento",
+  "compat": {
+    "status": "funciona",
+    "device": "ROG Ally (Bazzite)",
+    "notes": "Lo usa el usuario desde antes de GameFix (script install_mod.sh)."
+  }
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+- **Página completa de GameFix dentro de Steam** (`/gamefix`): juegos a la izquierda (con el acento por segmentos) y, a la derecha, la pila de parches del juego en orden de carga, con número y línea de pila. Cada parche muestra categoría, estado, qué cambia (archivos, ajustes .ini, opción de lanzamiento) y de dónde viene, de qué depende y quién lo usa, con qué no es compatible, archivos compartidos, la ficha de compatibilidad y tu propia opinión. Acciones: aplicar/adoptar/volver a aplicar, deshacer, «Me funciona» / «Da problemas», «Aplicar N pendientes» en orden e «Ir al juego». Sin confirmar en el equipo.
+- «Ver arreglos» en la página del juego y el panel del QAM (ahora un resumen por juego) llevan a esa página.
+- Motor: `conflicts` (no se aplica si choca con uno aplicado), no se deshace un parche que otro aplicado necesita, no se pisa un archivo de otro parche si es distinto (si es idéntico se comparte y no se borra al deshacer el otro), orden de carga por dependencias, opiniones del usuario (`opiniones.json`), categorías y ficha `compat` en las recetas.
+- Fuente nueva `url` (https con SHA-256 obligatorio) para mods que no están en GitHub.
+- **GTA III: GInput** (Silent/CookiePLMonster): mando XInput completo, stick derecho para la cámara, vibración, botones de Xbox. Compatible con la versión de Steam 1.1 (ClassicAxis se descarta: solo 1.0). Sin confirmar en el juego.
+- Widescreen Fix y SilentPatch de GTA III marcados «Funciona» (probados por el usuario el 2026-12-04).
+
 ## 0.3.2
 - Página del juego: el borde izquierdo genérico (barra de 4 px de un color) pasa a ser **un segmento por parche**, en el orden en que se aplican, cada uno con el color de su estado y un brillo suave. Si una actualización cambia un parche, solo su segmento se vuelve naranja. Elegido entre 8 variantes probadas sobre la página real.
 

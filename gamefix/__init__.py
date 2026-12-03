@@ -1,2 +1,2 @@
 """GameFix: parches y arreglos de juegos de Steam con un toque."""
-__version__ = "0.3.2"
+__version__ = "0.4.0"

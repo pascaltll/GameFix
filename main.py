@@ -28,15 +28,38 @@ from gamefix import __version__, engine, paths, sources  # noqa: E402
 def _row(r: dict) -> dict:
     s = engine.status(r)
     s.update({"description": r.get("description", ""), "notes": r.get("notes", ""), "name": r["name"],
-              "source": (r.get("source") or {}).get("type"), "links": r.get("links", []), "requires": r.get("requires", [])})
+              "source": (r.get("source") or {}).get("type"), "links": r.get("links", []), "requires": r.get("requires", []),
+              "source_detail": _source_text(r)})
     return s
+
+
+def _source_text(r: dict) -> str:
+    src = r.get("source") or {}
+    t = src.get("type")
+    if t == "github-release":
+        return "GitHub %s%s" % (src["repo"], (" · " + src["tag"]) if src.get("tag") else "")
+    if t == "url":
+        return "%s%s" % (src["url"].split("/")[2], (" · v" + src["version"]) if src.get("version") else "")
+    if t == "local":
+        return "zip local: %s" % src.get("file", "")
+    return "sin archivos (solo ajustes)"
 
 
 def _lista() -> dict:
     rs = engine.load_recipes()
-    rows = [_row(r) for r in rs.values()]
+    # 0.4.0: por juego (los que piden atención primero) y, dentro de cada juego, en orden de carga
+    games = {}
+    for r in rs.values():
+        games.setdefault(str(r["appid"]), []).append(r)
     order = {"modificado": 0, "sin_aplicar": 1, "ya_puesto": 2, "aplicado": 3, "no_instalado": 9}
-    rows.sort(key=lambda s: (order.get(s["state"], 5), s["game"].lower(), len(rs[s["id"]].get("requires") or [])))
+    blocks = []
+    for appid, lst in games.items():
+        rws = [_row(r) for r in engine.load_order(lst)]
+        for i, x in enumerate(rws):
+            x["order"] = i + 1
+        blocks.append((min(order.get(x["state"], 5) for x in rws), rws[0]["game"].lower(), rws))
+    blocks.sort(key=lambda b: (b[0], b[1]))
+    rows = [x for b in blocks for x in b[2]]
     return {"version": __version__, "fixes": rows, "mods_dirs": paths.load_config().get("mods_dirs", [])}
 
 
@@ -81,6 +104,10 @@ class Plugin:
                 return {"ok": False, "error": str(e)}
             return {"ok": True, "value": value, "appid": int(r["appid"])}
         return await asyncio.to_thread(go)
+
+    async def opinar(self, rid: str, result: str, note: str = "") -> dict:
+        """Tu resultado con un parche en este equipo (funciona | problemas | "" para borrarlo)."""
+        return await asyncio.to_thread(engine.set_report, rid, result, note)
 
     async def log(self, text: str) -> None:
         paths.log("panel:", str(text)[:300])

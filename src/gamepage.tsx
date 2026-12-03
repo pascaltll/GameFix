@@ -4,12 +4,13 @@
 // simplemente no aparece (y se anota en el registro), nunca se rompe la página.
 import type { RoutePatch } from "@decky/api";
 import {
-  afterPatch, appDetailsClasses, DialogButton, findInReactTree, Focusable, ModalRoot, showModal, wrapReactType,
+  afterPatch, appDetailsClasses, DialogButton, findInReactTree, Focusable, wrapReactType,
 } from "@decky/ui";
 import { useCallback, useEffect, useState } from "react";
 import { FaWrench } from "react-icons/fa";
 
-import { blog, FixBlock, lista, runFix, STATE_COLOR } from "./fixui";
+import { blog, lista, STATE_COLOR } from "./fixui";
+import { openGameFix } from "./page";
 import { STATE_TEXT, type Fix } from "./logic";
 
 const ROUTE = "/library/app/:appid";
@@ -27,20 +28,6 @@ function useFixes(appid: string) {
   return { fixes, load };
 }
 
-const FixesModal = ({ appid, closeModal, onChange }: { appid: string; closeModal?: () => void; onChange: () => void }) => {
-  const { fixes, load } = useFixes(appid);
-  const [busy, setBusy] = useState("");
-  const reload = useCallback(() => { load(); onChange(); }, [load, onChange]);
-  const run = useCallback((f: Fix, undo: boolean) => runFix(f, undo, setBusy, reload), [reload]);
-  return (
-    <ModalRoot onCancel={closeModal} onEscKeypress={closeModal}>
-      <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>GameFix · {fixes?.[0]?.game ?? ""}</div>
-      <div style={{ fontSize: 12, opacity: 0.6, marginBottom: 6 }}>B para cerrar</div>
-      {fixes === null ? <div>Comprobando…</div> : fixes.map((f) => <FixBlock key={f.id} f={f} busy={busy === f.id} run={run} compact />)}
-    </ModalRoot>
-  );
-};
-
 function verdict(fixes: Fix[]): { text: string; color: string } {
   const pending = fixes.filter((f) => f.state === "sin_aplicar" || f.state === "ya_puesto").length;
   const changed = fixes.filter((f) => f.state === "modificado").length;
@@ -50,11 +37,11 @@ function verdict(fixes: Fix[]): { text: string; color: string } {
 }
 
 const GameFixSection = ({ appid }: { appid: string }) => {
-  const { fixes, load } = useFixes(appid);
+  const { fixes } = useFixes(appid);
   if (!fixes || !fixes.length) return null;
   const v = verdict(fixes);
   const ordered = [...fixes].sort((a, b) => (a.requires?.length ?? 0) - (b.requires?.length ?? 0));
-  const open = () => showModal(<FixesModal appid={appid} onChange={load} />);
+  const open = () => openGameFix(appid);
   return (
     <Focusable
       style={{ position: "relative", display: "flex", alignItems: "center", gap: 14, margin: "12px 2.8vw 0",

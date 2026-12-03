@@ -1,0 +1,44 @@
+{
+  "id": "gta3-ginput",
+  "name": "GInput (mando XInput)",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "controles",
+  "requires": [
+    "gta3-widescreenfix"
+  ],
+  "description": "Controles de consola completos: stick derecho para mirar y mover la cámara, gatillos analógicos, vibración, botón Start y botones de Xbox en las ayudas. Silent/CookiePLMonster.",
+  "notes": "En el juego, Opciones › Controles: elige «Classic» (lo pide GInput). El .asi va en scripts/ (lo carga el cargador del Widescreen Fix).",
+  "links": [
+    "https://cookieplmonster.github.io/mods/gta-iii/#ginput"
+  ],
+  "source": {
+    "type": "url",
+    "url": "https://silent.rockstarvision.com/uploads/GInputIII.zip",
+    "sha256": "0278f4115f788b878fcb83b9cc8912df4c6f1bba174f5c34b4ed7dc8c896f7c2",
+    "version": "1.11"
+  },
+  "install": [
+    {
+      "from": "GInputIII.asi",
+      "to": "scripts"
+    },
+    {
+      "from": "GInputIII.ini",
+      "to": "scripts"
+    },
+    {
+      "from": "models/*.txd",
+      "to": "models"
+    }
+  ],
+  "conflicts": [],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "Steam 1.1 (compatible según su autor)",
+    "notes": "Se descarta ClassicAxis: solo funciona con la versión 1.0."
+  }
+}

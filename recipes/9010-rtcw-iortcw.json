@@ -41,5 +41,9 @@
     "https://github.com/iortcw/iortcw"
   ],
   "launch_options": "bash -c 'exec \"${@/WolfSP.exe/ioWolfSP.x64.exe}\"' -- %command%",
-  "notes": "Steam abre WolfSP.exe; la opción de lanzamiento lo cambia por ioWolfSP.x64.exe (la pone GameFix y la quita al deshacer)."
+  "notes": "Steam abre WolfSP.exe; la opción de lanzamiento lo cambia por ioWolfSP.x64.exe (la pone GameFix y la quita al deshacer).",
+  "category": "motor",
+  "compat": {
+    "status": "sin_probar"
+  }
 }

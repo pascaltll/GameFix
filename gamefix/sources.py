@@ -52,8 +52,11 @@ def pick_asset(assets: list, pattern: str) -> dict | None:
     return None
 
 
-def _get(url: str, timeout: int = 20):
-    if not (url.startswith("https://api.github.com/") or url.startswith("https://github.com/")
+def _get(url: str, timeout: int = 20, pinned: bool = False):
+    # Sin hash fijado solo GitHub; con hash fijado (fuente «url») vale cualquier https: lo que llegue se comprueba igual.
+    if pinned and url.startswith("https://"):
+        pass
+    elif not (url.startswith("https://api.github.com/") or url.startswith("https://github.com/")
             or url.startswith("https://objects.githubusercontent.com/") or url.startswith("https://release-assets.githubusercontent.com/")):
         raise SourceError("dirección no permitida: " + url)
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/vnd.github+json"})
@@ -154,4 +157,34 @@ def resolve(source: dict, cfg: dict) -> dict:
         return {"path": p, "version": source.get("version", ""), "sha256": h}
     if kind == "github-release":
         return github_release(source["repo"], source["asset"], source.get("tag", ""))
+    if kind == "url":
+        return download_url(source["url"], source["sha256"], source.get("version", ""))
     raise SourceError("Tipo de fuente desconocido: %s" % kind)
+
+
+def url_cache_path(url: str) -> str:
+    host = url.split("/")[2].replace(":", "_")
+    return os.path.join(paths.cache_dir(), "downloads", "url_" + host, os.path.basename(url.split("?")[0]) or "descarga")
+
+
+def download_url(url: str, want: str, version: str = "") -> dict:
+    """Descarga directa (mods que no están en GitHub). El SHA-256 es obligatorio: si no coincide, se aparta y falla."""
+    dest = url_cache_path(url)
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    if not (os.path.isfile(dest) and sha256(dest) == want):
+        tmp = dest + ".part"
+        paths.log("descargando", url)
+        with _get(url, timeout=60, pinned=True) as r, open(tmp, "wb") as fh:
+            n = 0
+            for b in iter(lambda: r.read(1 << 16), b""):
+                n += len(b)
+                if n > MAX_BYTES:
+                    raise SourceError("Descarga demasiado grande")
+                fh.write(b)
+        os.replace(tmp, dest)
+    h = sha256(dest)
+    if h != want:
+        bad = dest + ".no-coincide"
+        shutil.move(dest, bad)
+        raise SourceError("La descarga de %s no es el archivo esperado (SHA-256 distinto; apartada en %s)" % (os.path.basename(dest), bad))
+    return {"path": dest, "version": version, "sha256": h}
