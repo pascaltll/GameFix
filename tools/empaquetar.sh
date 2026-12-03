@@ -10,11 +10,15 @@ p = json.load(open("package.json")); p["version"] = sys.argv[1]
 json.dump(p, open("package.json", "w"), indent=2); open("package.json", "a").write("\n")
 PY
 pnpm run -s build >/dev/null
+# Base de datos de juegos (repo aparte gamefix-db, junto a este): se comprueba y se mete en db/juegos.json.
+DB="${GAMEFIX_DB:-../gamefix-db}"
+mkdir -p db
+if [ -x "$DB/tools/construir.py" ]; then python3 "$DB/tools/construir.py" db/juegos.json; else echo "aviso: sin gamefix-db ($DB); se usa db/ tal cual"; fi
 mkdir -p out
 N="GameFix-$V"
 rm -f "out/$N.zip"
 TMP="$(mktemp -d)"; mkdir "$TMP/GameFix"
-cp -r plugin.json package.json main.py LICENSE README.md CHANGELOG.md gamefix recipes bin "$TMP/GameFix/"
+cp -r plugin.json package.json main.py LICENSE README.md CHANGELOG.md gamefix recipes bin db "$TMP/GameFix/"
 mkdir "$TMP/GameFix/dist" && cp dist/index.js "$TMP/GameFix/dist/"
 find "$TMP" -name __pycache__ -prune -exec rm -rf {} +
 (cd "$TMP" && zip -qr "$OLDPWD/out/$N.zip" GameFix)

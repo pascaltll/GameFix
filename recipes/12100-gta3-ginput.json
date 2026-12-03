@@ -37,8 +37,8 @@
   ],
   "conflicts": [],
   "compat": {
-    "status": "sin_probar",
+    "status": "funciona",
     "game_version": "Steam 1.1 (compatible según su autor)",
-    "notes": "Se descarta ClassicAxis: solo funciona con la versión 1.0."
+    "notes": "Probado 2026-12-04 en ROG Ally (Steam 1.1, Proton): el stick derecho mueve la cámara con controles «Classic». Se descarta ClassicAxis: solo funciona con la versión 1.0."
   }
 }

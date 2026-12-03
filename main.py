@@ -5,6 +5,7 @@ Todo el trabajo lo hace el motor (`gamefix/`), el mismo que usa la terminal (`bi
 """
 import asyncio
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,7 +23,7 @@ if _home:
         if not os.environ.get(var, "").startswith(_home):
             os.environ[var] = os.path.join(_home, sub)
 
-from gamefix import __version__, clouds, engine, paths, saves, sources, steam  # noqa: E402
+from gamefix import __version__, clouds, engine, mods, paths, saves, sources, steam  # noqa: E402
 
 
 def _row(r: dict) -> dict:
@@ -140,6 +141,23 @@ def _partidas_juegos() -> dict:
             "mirror": cfg.get("partidas_espejo", ""), "clouds": clouds.enabled()}
 
 
+TOOLS = re.compile(r"^(proton|steam linux runtime|steamworks|steamvr)|redistributable", re.I)
+
+
+def _mods_juegos() -> dict:
+    """Juegos de Steam instalados (sin Proton ni runtimes): primero los que tienen ficha en la base de datos o recetas."""
+    rec: dict = {}
+    for r in engine.load_recipes().values():
+        rec[str(r["appid"])] = rec.get(str(r["appid"]), 0) + 1
+    games = []
+    for a, nm in _installed().items():
+        if not nm or str(nm).startswith("appid_") or TOOLS.search(str(nm)):
+            continue
+        games.append({"appid": a, "name": nm, "db": bool(mods.db_entry(a)), "recipes": rec.get(a, 0)})
+    games.sort(key=lambda g: (not g["db"], not g["recipes"], g["name"].lower()))
+    return {"games": games}
+
+
 def _has_cloud(appid: str) -> bool:
     """Juego de Steam con Steam Cloud y sin carpeta elegida ni receta: Steam ya guarda sus partidas."""
     return saves.has_steam_cloud(appid) and not saves.custom_rules(appid) and not _recipe_saves(appid)
@@ -238,6 +256,20 @@ class Plugin:
 
     async def nube_oauth(self, kind: str, name: str, client: dict | None = None, replace: bool = False) -> dict:
         return await asyncio.to_thread(_save_call, clouds.oauth_start, kind, name, client or {}, bool(replace))
+
+    async def mods_buscar(self, appid: str, name: str, refresh: bool = False) -> dict:
+        def run():
+            try:
+                r = dict(mods.search(str(appid), name, bool(refresh)))
+            except (OSError, ValueError, mods.ModsError) as e:
+                paths.log("mods: error al buscar", appid, e)
+                return {"ok": False, "msg": str(e)}
+            r["db"] = mods.db_entry(str(appid))
+            return r
+        return await asyncio.to_thread(run)
+
+    async def mods_juegos(self) -> dict:
+        return await asyncio.to_thread(_mods_juegos)
 
     async def nube_oauth_pendiente(self) -> dict:
         return clouds.oauth_pending()

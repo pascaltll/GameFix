@@ -30,6 +30,10 @@ def backups_dir():
     return os.path.join(data_dir(), "backups")
 
 
+def plugin_dir():
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
 def recipes_dirs():
     """Recetas incluidas en el programa + las del usuario (las del usuario ganan si comparten id)."""
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+- **Pestaña Mods.** Por cada juego instalado: lo que sabe la base de datos de GameFix (probado y con receta, por probar, mejor evitar y por qué) y los mods de la comunidad de **Nexus Mods** (API GraphQL v2 pública), **GameBanana** (API v11) y **ModDB** (1.ª página de /games/<juego>/mods, permitida por su robots.txt) juntos en una lista. El mismo mod en varias webs sale una vez con «+ otra web». Filtros por web y por clase. Caché de 6 h por juego; «Actualizar» la renueva. GTA III: 100 mods en ~4 s.
+- **Sin distinguir «parche» de «mod»**: cada cosa tiene una clase (arreglo, gráficos, controles, interfaz, audio, idioma, contenido…), deducida de la categoría de la web o del nombre.
+- La descarga no se automatiza: «Ver» abre la página del mod (Nexus solo permite descargar por programa a cuentas Premium o desde su web; ModDB prohíbe las descargas automáticas en su robots.txt). Lo que se prueba y funciona pasa a receta curada (descarga verificada por sha256) y se instala solo.
+- **Base de datos aparte: gamefix-db** (repo local junto a este, aún sin publicar): una ficha por juego (`juegos/<appid>-<nombre>.json`) con los ids del juego en cada web, estado sin tocar, curados, por probar y a evitar. `tools/empaquetar.sh` la comprueba y la mete en `db/juegos.json`. Fichas: GTA III, Dead Space, RTCW.
+- GInput marcado como «funciona» (stick derecho probado en la Ally con controles «Classic»).
+
 ## 0.7.2
 - **OneDrive no abría** tras iniciar sesión («unable to get drive_id and drive_type»): rclone necesita la unidad, que su asistente pregunta y `config create` no. Ahora GameFix la pide a Microsoft Graph (`/me/drive`) con el token recién recibido y la guarda (formato comprobado). Probado con la cuenta del usuario: copias subidas a OneDrive.
 - El inicio de sesión de 0.7.1 ya funciona (OneDrive dio el permiso a la primera). El registro decía «conectada … No conecta» cuando fallaba la prueba; ahora «guardada pero la prueba falló».

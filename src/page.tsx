@@ -8,6 +8,7 @@ import { FaCheck, FaExclamationTriangle, FaLink, FaSave, FaWrench } from "react-
 
 import { applyMany, lista, opinar, runFix, STATE_COLOR } from "./fixui";
 import { CloudsView } from "./clouds";
+import { modsJuegos, ModsView, type ModGame } from "./mods";
 import { ago, partidasAuto, partidasJuegos, saveSummary, SavesView, useSaves, type SaveGame, type SaveGames } from "./saves";
 import {
   CATEGORY_TEXT, COMPAT_COLOR, COMPAT_TEXT, gameVerdict, groupByGame, pending, STATE_TEXT, type Fix, type GameGroup, type Lista,
@@ -16,7 +17,7 @@ import {
 export const PAGE_ROUTE = "/gamefix";
 let wanted = "";
 let wantedMode: Mode = "parches";
-type Mode = "parches" | "partidas";
+type Mode = "parches" | "partidas" | "mods";
 
 /** Abre la página (opcionalmente en un juego y en una pestaña) y cierra el QAM si estaba abierto. */
 export function openGameFix(appid = "", mode: Mode = "parches") {
@@ -187,6 +188,10 @@ export const GameFixPage = () => {
   const [mode, setMode] = useState<Mode>(wantedMode);
   const [sg, setSg] = useState<SaveGames | null>(null);
   const [ssel, setSsel] = useState(wanted);
+  const [mg, setMg] = useState<ModGame[] | null>(null);
+  const [msel, setMsel] = useState(wanted);
+  useEffect(() => { if (mode === "mods" && !mg) modsJuegos().then((r) => setMg(r.games), () => setMg([])); }, [mode, mg]);
+  const mcur = mg?.find((g) => g.appid === msel) ?? mg?.[0];
   const loadSaves = useCallback(() => { partidasJuegos().then(setSg, () => setSg(null)); }, []);
   useEffect(() => { if (mode === "partidas" && !sg) loadSaves(); }, [mode, sg, loadSaves]);
   const load = useCallback(() => { lista().then((d) => { setData(d); setErr(""); }, (e) => setErr(String(e))); }, []);
@@ -203,12 +208,25 @@ export const GameFixPage = () => {
         <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 20, fontWeight: 700, marginBottom: 8 }}><FaWrench /> GameFix</div>
         <Focusable style={{ display: "flex", gap: 6, marginBottom: 10 }} flow-children="horizontal">
           <Tab on={mode === "parches"} label="Parches" onClick={() => setMode("parches")} />
+          <Tab on={mode === "mods"} label="Mods" onClick={() => setMode("mods")} />
           <Tab on={mode === "partidas"} label="Partidas" onClick={() => setMode("partidas")} />
         </Focusable>
         {mode === "parches" ? (
           <>
             <div style={{ fontSize: 11, opacity: 0.55, marginBottom: 10 }}>{data ? `${data.version} · ${games.length} juego(s) con parches` : ""}</div>
             {games.map((g) => <GameRow key={g.appid} g={g} selected={g.appid === cur?.appid} onPick={() => setSel(g.appid)} />)}
+          </>
+        ) : mode === "mods" ? (
+          <>
+            <div style={{ fontSize: 11, opacity: 0.55, marginBottom: 8 }}>{mg ? `${mg.length} juego(s) instalados · los de la base de datos primero` : "Buscando…"}</div>
+            {(mg ?? []).map((g) => (
+              <DialogButton key={g.appid} onClick={() => setMsel(g.appid)} onGamepadFocus={() => setMsel(g.appid)}
+                style={{ display: "block", padding: "6px 10px", marginBottom: 5, minWidth: 0, width: "100%", textAlign: "left",
+                         background: g.appid === mcur?.appid ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.04)" }}>
+                <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.name}</div>
+                <div style={{ fontSize: 11, opacity: 0.6 }}>{g.db ? "★ ficha en GameFix" : g.recipes ? `${g.recipes} receta(s)` : "buscar en la comunidad"}</div>
+              </DialogButton>
+            ))}
           </>
         ) : (
           <>
@@ -242,7 +260,17 @@ export const GameFixPage = () => {
         )}
       </Focusable>
       <Focusable style={{ flex: 1, minWidth: 0, overflowY: "scroll", paddingBottom: 70 }} flow-children="vertical">
-        {mode === "partidas" ? (
+        {mode === "mods" ? (
+          !mg ? <div>Buscando tus juegos…</div> : !mcur ? <div>No hay juegos de Steam instalados.</div> : (
+            <>
+              <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 12 }}>
+                <div style={{ flex: 1, fontSize: 22, fontWeight: 700 }}>{mcur.name}</div>
+                <DialogButton style={{ width: "auto", minWidth: 0, padding: "0 16px" }} onClick={() => Navigation.Navigate(`/library/app/${mcur.appid}`)}>Ir al juego</DialogButton>
+              </div>
+              <ModsView key={mcur.appid} appid={mcur.appid} name={mcur.name} />
+            </>
+          )
+        ) : mode === "partidas" ? (
           sg && ssel === "__nubes" ? <CloudsView mirror={sg.mirror} onChange={loadSaves} /> :
           !sg ? <div>Buscando tus juegos…</div> : !scur ? <div>{sg.manifest ? "Ningún juego instalado con partidas conocidas." : "Instala Ludusavi para que GameFix sepa dónde guarda cada juego."}</div> : (
             <>
