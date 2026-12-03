@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+- **Partidas solo donde hacen falta** (lo pidió el usuario): juegos de Steam **sin Steam Cloud** (Ludusavi marca `cloud: steam`; de 53 quedan 10) y **juegos que no son de Steam** (los 40 accesos de shortcuts.vdf). Los que tienen Steam Cloud no salen en la lista, la franja no muestra partidas y no se copian al cerrarlos (salvo carpeta elegida o copias anteriores).
+- Juegos que no son de Steam: dónde guardan sale de (1) la **carpeta que elijas** con el selector de Decky («Elegir carpeta de partidas»; se guarda en `partidas_rutas`), (2) **Forgeinator** (`install_dir` + lo de `preserve` que parece partida: saves/, memcards/, savedata/…; sin copias de seguridad ni cachés), (3) **Ludusavi por nombre**. Probado: Tenkaichi 3, CTR, GOW3/SpartanPort.
+- **Google Drive**: el permiso pedía acceso a todo el Drive (el `scope` solo se aplicaba al guardar); ahora va en `rclone authorize` (`drive.file`, comprobado en la dirección de Google). La respuesta de rclone 1.75 (base64) no se entendía → «error»; ahora se leen JSON y base64 (probado). Cada paso del inicio de sesión y todo error de partidas/nubes quedan en el registro (sin secretos).
+
 ## 0.6.0
 - **Nubes para las copias de partidas (rclone)**: Google Drive, Dropbox y OneDrive (inicio de sesión en el navegador de Steam con `rclone authorize`; GameFix no ve la contraseña; Drive con permiso `drive.file`, solo los archivos que crea GameFix), WebDAV/Nextcloud, SFTP y carpeta de red SMB (formulario; contraseña ofuscada por rclone).
   - Archivo de rclone propio (`~/.config/gamefix/rclone.conf`, permisos 600), sin tocar el del usuario; las contraseñas nunca van al registro.

@@ -69,3 +69,15 @@ def test_contrasena_mala(dav):
 
 def test_nombres():
     assert clouds.valid_name("gdrive_1") and not clouds.valid_name("a b") and not clouds.valid_name("../x")
+
+
+def test_salida_de_authorize():
+    import base64
+    import json
+    tok = {"access_token": "a", "token_type": "Bearer", "refresh_token": "r", "expiry": "2026-12-04T03:00:00Z"}
+    plain = "x\nPaste the following into your remote machine --->\n%s\n<---End paste\n" % json.dumps(tok)
+    assert json.loads(clouds.parse_authorize_output(plain))["refresh_token"] == "r"
+    blob = base64.urlsafe_b64encode(json.dumps({"token": json.dumps(tok)}).encode()).decode().rstrip("=")
+    assert json.loads(clouds.parse_authorize_output("--->\n%s\n<---End paste" % blob))["access_token"] == "a"
+    assert clouds.parse_authorize_output("Error: algo") is None
+    assert clouds._blob({"scope": "drive.file"}) == base64.urlsafe_b64encode(b'{"scope":"drive.file"}').decode().rstrip("=")

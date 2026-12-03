@@ -16,7 +16,7 @@ import zipfile
 
 from . import paths, steam
 
-INDEX_VERSION = 1
+INDEX_VERSION = 2
 KEEP_AUTO = 15  # copias automáticas que se guardan por juego (las manuales no se borran nunca)
 MAX_TOTAL = 512 * 1024 * 1024
 META = "gamefix-partidas.json"
@@ -55,13 +55,28 @@ def _unq(s: str) -> str:
 def parse_manifest(lines) -> dict:
     """Puro (probado): del manifest.yaml de Ludusavi saca, por id de Steam, {name, files:[{path, tags, os}], dirs}.
     Lector por sangría que solo entiende lo que hace falta (no es YAML general, pero el manifest siempre tiene esta forma)."""
-    out = {}
+    return parse_manifest_full(lines)[0]
+
+
+def norm_name(n: str) -> str:
+    """Nombre comparable: sin mayúsculas, signos ni marcas (™ ®), «and»/«&» iguales."""
+    n = (n or "").lower().replace("&", " and ").replace("™", "").replace("®", "")
+    return re.sub(r"[^a-z0-9]+", "", n)
+
+
+def parse_manifest_full(lines) -> tuple[dict, dict]:
+    """(por id de Steam, por nombre normalizado). En «por nombre» va el id de Steam si lo tiene (para no duplicar) o la
+    entrada entera. Cada entrada lleva `cloud_steam` (el juego guarda en Steam Cloud)."""
+    out, names = {}, {}
     name, entry, block, cur_file, sub = None, None, None, None, None
 
     def flush():
-        if name and entry and entry.get("steam"):
-            for sid in entry["steam"]:
-                out[str(sid)] = {"name": name, "files": entry["files"], "dirs": entry["dirs"]}
+        if not (name and entry and entry["files"]):
+            return
+        e = {"name": name, "files": entry["files"], "dirs": entry["dirs"], "cloud_steam": entry["cloud_steam"]}
+        for sid in entry["steam"]:
+            out[str(sid)] = e
+        names.setdefault(norm_name(name), str(entry["steam"][0]) if entry["steam"] else e)
 
     for raw in lines:
         line = raw.rstrip("\n")
@@ -72,7 +87,7 @@ def parse_manifest(lines) -> dict:
         if ind == 0:
             flush()
             name = _unq(txt[:-1]) if txt.endswith(":") else None
-            entry = {"files": [], "dirs": [], "steam": []}
+            entry = {"files": [], "dirs": [], "steam": [], "cloud_steam": False}
             block = cur_file = sub = None
             continue
         if entry is None:
@@ -97,6 +112,8 @@ def parse_manifest(lines) -> dict:
                     cur_file["tags"].append(item)
                 elif sub == "when" and item.startswith("os:"):
                     cur_file["os"].append(item.split(":", 1)[1].strip())
+        elif block == "cloud" and ind == 4 and txt.replace(" ", "") == "steam:true":
+            entry["cloud_steam"] = True
         elif block == "steam" and ind == 4 and txt.startswith("id:"):
             entry["steam"].append(txt.split(":", 1)[1].strip())
         elif block == "id" and ind == 4 and txt.startswith("steamExtra"):
@@ -106,7 +123,7 @@ def parse_manifest(lines) -> dict:
         elif block == "installDir" and ind == 4:
             entry["dirs"].append(_unq(txt.rsplit(":", 1)[0]))
     flush()
-    return out
+    return out, names
 
 
 def load_index(cfg: dict | None = None) -> dict:
@@ -118,9 +135,22 @@ def load_index(cfg: dict | None = None) -> dict:
     key = "%d:%d:%d:%s" % (INDEX_VERSION, int(st.st_mtime), st.st_size, mp)
     if _MEM.get("key") == key:
         return _MEM["games"]
-    games = _load_index_disk(mp, cache, key)
-    _MEM.update(key=key, games=games)
+    games, names = _load_index_disk(mp, cache, key)
+    _MEM.update(key=key, games=games, names=names)
     return games
+
+
+def load_names(cfg: dict | None = None) -> dict:
+    load_index(cfg)
+    return _MEM.get("names") or {}
+
+
+def by_name(name: str, cfg: dict | None = None) -> dict | None:
+    """Entrada de Ludusavi para un juego por su nombre (juegos que no son de Steam)."""
+    hit = load_names(cfg).get(norm_name(name))
+    if isinstance(hit, str):
+        return load_index(cfg).get(hit)
+    return hit
 
 
 _MEM: dict = {}
@@ -131,18 +161,18 @@ def _load_index_disk(mp: str, cache: str, key: str) -> dict:
         with open(cache, encoding="utf-8") as fh:
             d = json.load(fh)
         if d.get("key") == key:
-            return d["games"]
+            return d["games"], d["names"]
     except (OSError, ValueError, KeyError):
         pass
     t0 = time.time()
     with open(mp, encoding="utf-8", errors="replace") as fh:
-        games = parse_manifest(fh)
+        games, names = parse_manifest_full(fh)
     os.makedirs(os.path.dirname(cache), exist_ok=True)
     with open(cache + ".tmp", "w", encoding="utf-8") as fh:
-        json.dump({"key": key, "games": games}, fh)
+        json.dump({"key": key, "games": games, "names": names}, fh)
     os.replace(cache + ".tmp", cache)
     paths.log("partidas: índice de Ludusavi creado", len(games), "juegos en %.1fs" % (time.time() - t0))
-    return games
+    return games, names
 
 
 # ---------- rutas ----------
@@ -178,23 +208,78 @@ def placeholders(appid: str, game_dir: str | None, pfx: str | None) -> dict:
     return ph
 
 
-def rules(appid: str, recipe_saves: list | None = None, cfg: dict | None = None) -> tuple[str, list]:
-    """(origen, [patrones con marcadores]) de las partidas de un juego: receta primero; si no, Ludusavi."""
+SAVE_LIKE = re.compile(r"(save|memcard|user_?data|profile)", re.I)
+NOT_SAVE = re.compile(r"(backup|\.bak|cache|shader|log)", re.I)
+
+
+def forgeinator_rules(shortcut: dict) -> tuple[str, list]:
+    """(carpeta base, rutas de partidas) de un juego de Forgeinator: su toml (install_dir y `preserve`, solo lo que parece
+    de partidas: saves/, memcards/, savedata/…)."""
+    exe = (shortcut.get("exe") or "").strip('"')
+    m = re.search(r"/Games/launcher/shortcuts/([^/]+)\.sh$", exe)
+    if not m:
+        return "", []
+    toml = os.path.join(os.path.dirname(os.path.dirname(exe)), "games", m.group(1) + ".toml")
+    try:
+        with open(toml, encoding="utf-8") as fh:
+            txt = fh.read()
+    except OSError:
+        return "", []
+    md = re.search(r'^install_dir\s*=\s*"([^"]+)"', txt, re.M)
+    base = os.path.expanduser(md.group(1)) if md else ""
+    mp = re.search(r"^preserve\s*=\s*\[(.*?)\]", txt, re.M | re.S)
+    items = re.findall(r'"([^"]+)"', mp.group(1)) if mp else []
+    return base, ["<base>/" + i.rstrip("/") for i in items if SAVE_LIKE.search(i) and not NOT_SAVE.search(i) and ".." not in i]
+
+
+def custom_rules(appid: str, cfg: dict | None = None) -> list:
+    return list(((cfg or paths.load_config()).get("partidas_rutas") or {}).get(str(appid)) or [])
+
+
+def rules(appid: str, recipe_saves: list | None = None, cfg: dict | None = None, shortcut: dict | None = None) -> tuple[str, list]:
+    """(origen, [patrones con marcadores]) de las partidas de un juego: tu carpeta elegida, la receta, Forgeinator o
+    Ludusavi (por id de Steam o, para juegos que no son de Steam, por nombre)."""
+    mine = custom_rules(appid, cfg)
+    if mine:
+        return "elegida", mine
     if recipe_saves:
         return "receta", list(recipe_saves)
-    g = load_index(cfg).get(str(appid))
+    if shortcut:
+        _base, fr = forgeinator_rules(shortcut)
+        if fr:
+            return "forgeinator", fr
+        g = by_name(shortcut.get("name", ""), cfg)
+    else:
+        g = load_index(cfg).get(str(appid))
     if not g:
         return "", []
     return "ludusavi", [f for f in g["files"] if not f["tags"] or "save" in f["tags"] or "config" in f["tags"]]
 
 
-def collect(appid: str, recipe_saves: list | None = None, cfg: dict | None = None) -> dict:
-    """{source, files:[(ruta real, nombre con marcador)], game_dir, proton, known}. Solo archivos que existen."""
+def has_steam_cloud(appid: str, cfg: dict | None = None) -> bool:
+    g = load_index(cfg).get(str(appid))
+    return bool(g and g.get("cloud_steam"))
+
+
+def _game(appid: str):
+    """(carpeta del juego, datos del acceso si no es de Steam)."""
     g = steam.find_game(appid)
-    gd = g["dir"] if g else None
-    pfx = prefix_dir(appid, gd)
+    if g:
+        return g["dir"], None, g["name"]
+    sc = steam.shortcuts().get(str(appid))
+    if sc:
+        base, _ = forgeinator_rules(sc)
+        d = base or (sc.get("startdir") or "").strip('"') or None
+        return (d if d and os.path.isdir(d) else None), sc, sc.get("name", "")
+    return None, None, ""
+
+
+def collect(appid: str, recipe_saves: list | None = None, cfg: dict | None = None) -> dict:
+    """{source, files:[(ruta real, nombre con marcador)], game_dir, proton, known, shortcut}. Solo archivos que existen."""
+    gd, sc, gname = _game(appid)
+    pfx = prefix_dir(appid, gd if not sc else None)
     ph = placeholders(appid, gd, pfx)
-    src, rs = rules(appid, recipe_saves, cfg)
+    src, rs = rules(appid, recipe_saves, cfg, sc)
     want_os = "windows" if pfx else "linux"
     found, seen = [], set()
     for r in rs:
@@ -203,7 +288,7 @@ def collect(appid: str, recipe_saves: list | None = None, cfg: dict | None = Non
             continue
         if any(m in pat for m in re.findall(r"<[A-Za-z]+>", pat) if m not in ph):
             continue  # marcador que aquí no existe (p. ej. registro de Windows)
-        real = pat
+        real = os.path.expanduser(pat)
         for k in sorted(ph, key=len, reverse=True):
             real = real.replace(k, ph[k])
         for hit in glob.glob(real):
@@ -214,7 +299,8 @@ def collect(appid: str, recipe_saves: list | None = None, cfg: dict | None = Non
                 seen.add(p)
                 found.append((p, _to_marker(p, ph)))
     found.sort(key=lambda x: x[1])
-    return {"source": src, "files": found, "game_dir": gd, "proton": bool(pfx), "known": bool(rs), "name": g["name"] if g else ""}
+    return {"source": src, "files": found, "game_dir": gd, "proton": bool(pfx), "known": bool(rs), "name": gname,
+            "shortcut": bool(sc)}
 
 
 def _to_marker(p: str, ph: dict) -> str:
@@ -341,11 +427,10 @@ def restore(appid: str, bid: str, recipe_saves: list | None = None, cfg: dict | 
     z_path = os.path.join(backups_dir(appid), bid + ".zip")
     if not os.path.isfile(z_path):
         raise SaveError("No encuentro esa copia")
-    g = steam.find_game(appid)
-    gd = g["dir"] if g else None
+    gd, sc, _n = _game(appid)
     if gd and steam.game_running(gd):
         raise SaveError("Cierra el juego antes de restaurar la partida")
-    pfx = prefix_dir(appid, gd)
+    pfx = prefix_dir(appid, gd if not sc else None)
     ph = placeholders(appid, gd, pfx)
     with zipfile.ZipFile(z_path) as z:
         names = [n for n in z.namelist() if n != META]
@@ -367,7 +452,24 @@ def status(appid: str, recipe_saves: list | None = None, cfg: dict | None = None
     c = collect(appid, recipe_saves, cfg)
     bs = list_backups(appid)
     cur = _digest(c["files"]) if c["files"] else ""
-    return {"appid": str(appid), "known": c["known"], "source": c["source"], "proton": c["proton"],
+    return {"appid": str(appid), "known": c["known"], "source": c["source"], "proton": c["proton"], "shortcut": c["shortcut"],
+            "cloud_steam": (not c["shortcut"]) and has_steam_cloud(appid, cfg), "custom": custom_rules(appid, cfg),
+            "game_dir": c["game_dir"] or "",
             "files": [{"name": n, "size": os.path.getsize(p), "mtime": int(os.path.getmtime(p))} for p, n in c["files"]],
             "backups": bs, "up_to_date": bool(bs) and bs[0].get("digest") == cur and bool(cur),
             "manifest": bool(manifest_path(cfg))}
+
+
+def set_custom(appid: str, path: str) -> dict:
+    """Carpeta de partidas elegida por el usuario para un juego ("" la quita). Se guarda en config.json."""
+    cur = dict(paths.load_config().get("partidas_rutas") or {})
+    if path:
+        p = os.path.realpath(os.path.expanduser(path))
+        if not os.path.isdir(p) or p in ("/", os.path.realpath(os.path.expanduser("~"))):
+            raise SaveError("Elige una carpeta concreta (no la raíz ni toda tu carpeta personal)")
+        cur[str(appid)] = [p]
+    else:
+        cur.pop(str(appid), None)
+    paths.set_config("partidas_rutas", cur)
+    paths.log("partidas: carpeta elegida", appid, path or "(quitada)")
+    return {"ok": True, "custom": cur.get(str(appid), [])}

@@ -209,7 +209,11 @@ def oauth_start(kind: str, name: str) -> dict:
         if j["state"] == "esperando":
             j["proc"].terminate()
             j["state"] = "cancelado"
-    proc = subprocess.Popen([exe, "authorize", kind, "--auth-no-open-browser"], stdout=subprocess.PIPE,
+    args = [exe, "authorize", kind]
+    if prov["params"]:  # 0.6.1: las opciones (scope de Drive) van ya al pedir permiso; si no, Google pedía acceso a TODO el Drive
+        args.append(_blob(prov["params"]))
+    paths.log("nubes: inicio de sesión", kind, name, "(opciones: %s)" % ", ".join(prov["params"]) if prov["params"] else "")
+    proc = subprocess.Popen(args + ["--auth-no-open-browser"], stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, env=dict(os.environ, RCLONE_CONFIG=conf_path()))
     job = uuid.uuid4().hex[:10]
     _JOBS[job] = {"state": "esperando", "url": "", "proc": proc, "msg": "", "name": name}
@@ -224,9 +228,10 @@ def oauth_start(kind: str, name: str) -> dict:
                 _JOBS[job]["url"] = m.group(1)
         proc.wait()
         txt = "".join(out)
-        m = re.search(r"--->\s*(\{.*?\})\s*<---", txt, re.S)
-        if proc.returncode == 0 and m:
-            token = m.group(1).strip()
+        token = parse_authorize_output(txt)
+        paths.log("nubes: rclone authorize terminó", kind, "código", proc.returncode, "permiso recibido" if token else "sin permiso",
+                  "" if token else _clean_err(txt))
+        if proc.returncode == 0 and token:
             args = ["config", "create", name, kind, "token=" + token] + ["%s=%s" % kv for kv in prov["params"].items()]
             p = _run(args + ["--non-interactive"], timeout=60)
             if p.returncode == 0:
@@ -237,6 +242,7 @@ def oauth_start(kind: str, name: str) -> dict:
                 paths.log("nubes: conectada", name, kind, r["msg"])
             else:
                 _JOBS[job].update(state="error", msg=_clean_err(p.stderr))
+                paths.log("nubes: no se pudo guardar la nube", name, _JOBS[job]["msg"])
         elif _JOBS[job]["state"] == "esperando":
             _JOBS[job].update(state="error", msg=_clean_err(txt) or "Inicio de sesión cancelado")
     threading.Thread(target=reader, daemon=True).start()
@@ -245,6 +251,39 @@ def oauth_start(kind: str, name: str) -> dict:
     if not _JOBS[job]["url"]:
         raise CloudError("rclone no dio la dirección para iniciar sesión")
     return {"job": job, "url": _JOBS[job]["url"]}
+
+
+def _blob(params: dict) -> str:
+    """Opciones para `rclone authorize <backend> <blob>`: JSON en base64 URL sin relleno (lo que espera rclone)."""
+    import base64
+    return base64.urlsafe_b64encode(json.dumps(params, separators=(",", ":")).encode()).decode().rstrip("=")
+
+
+def parse_authorize_output(txt: str) -> str | None:
+    """Puro (probado): el token entre «--->» y «<---End paste». rclone lo da en JSON o, con opciones, en base64 con
+    {"token": "..."} dentro. Devuelve el token como texto JSON, o None."""
+    import base64
+    m = re.search(r"--->\s*(.+?)\s*<---", txt or "", re.S)
+    if not m:
+        return None
+    raw = m.group(1).strip()
+    cands = [raw]
+    try:
+        cands.append(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)).decode())
+    except (ValueError, UnicodeDecodeError):
+        pass
+    for c in cands:
+        try:
+            d = json.loads(c)
+        except ValueError:
+            continue
+        if isinstance(d, dict) and "access_token" in d:
+            return json.dumps(d, separators=(",", ":"))
+        if isinstance(d, dict) and isinstance(d.get("token"), str) and "access_token" in d["token"]:
+            return d["token"]
+        if isinstance(d, dict) and isinstance(d.get("token"), dict):
+            return json.dumps(d["token"], separators=(",", ":"))
+    return None
 
 
 def oauth_status(job: str) -> dict:

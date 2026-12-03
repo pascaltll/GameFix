@@ -161,7 +161,7 @@ const SaveRow = ({ g, selected, onPick }: { g: SaveGame; selected: boolean; onPi
     <FaSave style={{ flexShrink: 0, color: g.backups ? "#5ad17a" : "#8b929a", opacity: g.installed ? 1 : 0.5 }} />
     <div style={{ minWidth: 0 }}>
       <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", opacity: g.installed ? 1 : 0.6 }}>{g.name}</div>
-      <div style={{ fontSize: 11, opacity: 0.6 }}>{g.backups ? `${g.backups} copia(s) · ${ago(g.last)}` : "sin copias"}{g.installed ? "" : " · no instalado"}</div>
+      <div style={{ fontSize: 11, opacity: 0.6 }}>{g.backups ? `${g.backups} copia(s) · ${ago(g.last)}` : g.known === null ? "toca para ver" : "sin copias"}{g.installed ? "" : " · no instalado"}</div>
     </div>
   </DialogButton>
 );
@@ -212,7 +212,7 @@ export const GameFixPage = () => {
           </>
         ) : (
           <>
-            <div style={{ fontSize: 11, opacity: 0.55, marginBottom: 8 }}>{sg ? `${sg.games.length} juego(s) con partidas conocidas` : "Buscando…"}</div>
+            <div style={{ fontSize: 11, opacity: 0.55, marginBottom: 8 }}>{sg ? "Juegos sin nube propia: los de Steam con Steam Cloud no hacen falta" : "Buscando…"}</div>
             {sg ? (
               <DialogButton style={{ width: "100%", minWidth: 0, padding: "4px 10px", marginBottom: 10, fontSize: 12, textAlign: "left" }}
                 onClick={() => partidasAuto(!sg.auto).then(loadSaves)}>
@@ -226,7 +226,18 @@ export const GameFixPage = () => {
                 ☁ Nubes y copia externa · {(sg.clouds?.length ?? 0) + (sg.mirror ? 1 : 0)} activa(s)
               </DialogButton>
             ) : null}
-            {(sg?.games ?? []).map((g) => <SaveRow key={g.appid} g={g} selected={g.appid === scur?.appid} onPick={() => setSsel(g.appid)} />)}
+            {(["steam", "otro"] as const).map((k) => {
+              const list = (sg?.games ?? []).filter((g) => (g.kind ?? "steam") === k);
+              if (!list.length) return null;
+              return (
+                <div key={k}>
+                  <div style={{ fontSize: 11, fontWeight: 700, opacity: 0.6, margin: "10px 0 5px" }}>
+                    {k === "steam" ? `DE STEAM, SIN STEAM CLOUD (${list.length})` : `QUE NO SON DE STEAM (${list.length})`}
+                  </div>
+                  {list.map((g) => <SaveRow key={g.appid} g={g} selected={g.appid === scur?.appid} onPick={() => setSsel(g.appid)} />)}
+                </div>
+              );
+            })}
           </>
         )}
       </Focusable>

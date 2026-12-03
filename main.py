@@ -108,28 +108,48 @@ def _installed() -> dict:
 
 
 def _partidas_juegos() -> dict:
-    """Juegos instalados que Ludusavi (o una receta) sabe dónde guardan, más los que tienen copias aunque ya no estén."""
+    """0.7.0: solo juegos que lo necesitan. De Steam: instalados cuyas partidas se conocen y que NO guardan en Steam
+    Cloud. Que no son de Steam: todos los accesos (si no se sabe dónde guardan, se puede elegir la carpeta). Más los que
+    ya tienen copias aunque ya no estén o tengan nube."""
     idx = saves.load_index()
     inst = _installed()
+    shorts = steam.shortcuts()
     rec = {str(r["appid"]): r["game"] for r in engine.load_recipes().values() if r.get("saves")}
-    with_backups = set(os.listdir(os.path.join(paths.data_dir(), "partidas"))) if os.path.isdir(os.path.join(paths.data_dir(), "partidas")) else set()
-    ids = {a for a in inst if a in idx or a in rec} | with_backups
+    custom = paths.load_config().get("partidas_rutas") or {}
+    pdir = os.path.join(paths.data_dir(), "partidas")
+    with_backups = set(os.listdir(pdir)) if os.path.isdir(pdir) else set()
     games = []
-    for a in ids:
-        bs = saves.list_backups(a) if a in with_backups else []
-        nm = inst.get(a) if inst.get(a) and not str(inst.get(a)).startswith("appid_") else None
-        games.append({"appid": a, "name": nm or rec.get(a) or (idx.get(a) or {}).get("name") or (bs[0].get("game") if bs else "") or a,
-                      "installed": a in inst, "backups": len(bs), "last": bs[0]["at"] if bs else 0})
-    games.sort(key=lambda g: (not g["installed"], -g["last"], g["name"].lower()))
+    for a, nm in inst.items():
+        known = a in idx or a in rec or a in custom
+        cloud = bool((idx.get(a) or {}).get("cloud_steam")) and a not in rec and a not in custom
+        if (known and not cloud) or a in with_backups:
+            nm = nm if nm and not str(nm).startswith("appid_") else (rec.get(a) or (idx.get(a) or {}).get("name") or a)
+            games.append({"appid": a, "name": nm, "kind": "steam", "installed": True, "cloud": cloud, "known": known})
+    for a, sc in shorts.items():
+        games.append({"appid": a, "name": sc.get("name") or a, "kind": "otro", "installed": True, "cloud": False, "known": None})
+    seen = {g["appid"] for g in games}
+    for a in with_backups - seen:
+        bs = saves.list_backups(a)
+        games.append({"appid": a, "name": (bs[0].get("game") if bs else "") or a, "kind": "steam", "installed": False, "cloud": False, "known": True})
+    for g in games:
+        bs = saves.list_backups(g["appid"]) if g["appid"] in with_backups else []
+        g["backups"], g["last"] = len(bs), (bs[0]["at"] if bs else 0)
+    games.sort(key=lambda g: (g["kind"] != "steam", not g["installed"], -g["last"], g["name"].lower()))
     cfg = paths.load_config()
     return {"games": games, "manifest": bool(saves.manifest_path()), "auto": cfg.get("partidas_auto", True),
             "mirror": cfg.get("partidas_espejo", ""), "clouds": clouds.enabled()}
+
+
+def _has_cloud(appid: str) -> bool:
+    """Juego de Steam con Steam Cloud y sin carpeta elegida ni receta: Steam ya guarda sus partidas."""
+    return saves.has_steam_cloud(appid) and not saves.custom_rules(appid) and not _recipe_saves(appid)
 
 
 def _save_call(fn, *a):
     try:
         return fn(*a)
     except (saves.SaveError, clouds.CloudError) as e:
+        paths.log("partidas/nubes:", getattr(fn, "__name__", "?"), e)
         return {"ok": False, "msg": str(e)}
     except Exception as e:  # noqa: BLE001
         paths.log("partidas: error inesperado", repr(e))
@@ -181,12 +201,17 @@ class Plugin:
     async def partidas_copia(self, appid: str, reason: str = "manual") -> dict:
         if reason == "al-salir" and not paths.load_config().get("partidas_auto", True):
             return {"ok": False, "msg": "copias automáticas desactivadas"}
+        if reason == "al-salir" and await asyncio.to_thread(_has_cloud, str(appid)):
+            return {"ok": False, "msg": "el juego guarda en Steam Cloud"}
         return await asyncio.to_thread(_save_call, saves.backup, str(appid), reason if reason in saves.REASONS else "manual",
                                        _recipe_saves(str(appid)))
 
     async def partidas_restaurar(self, appid: str, bid: str) -> dict:
         paths.log("panel: restaurar partida", appid, bid)
         return await asyncio.to_thread(_save_call, saves.restore, str(appid), bid, _recipe_saves(str(appid)))
+
+    async def partidas_carpeta(self, appid: str, path: str) -> dict:
+        return await asyncio.to_thread(_save_call, saves.set_custom, str(appid), path or "")
 
     async def partidas_auto(self, on: bool) -> dict:
         def go():

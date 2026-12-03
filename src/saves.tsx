@@ -1,6 +1,6 @@
 // GameFix · partidas: estado de las partidas de un juego, sus copias y restaurar. Se usa en la página completa (pestaña
 // «Partidas») y en la franja de la página del juego. Las copias automáticas al cerrar un juego las pide index.tsx.
-import { callable, toaster } from "@decky/api";
+import { callable, FileSelectionType, openFilePicker, toaster } from "@decky/api";
 import { ConfirmModal, DialogButton, Focusable, showModal } from "@decky/ui";
 import { useCallback, useEffect, useState } from "react";
 import { FaHistory, FaSave } from "react-icons/fa";
@@ -10,17 +10,20 @@ export interface Backup { id: string; at: number; reason: string; reason_text: s
 export interface SaveStatus {
   ok?: boolean; msg?: string; appid: string; known: boolean; source: string; proton: boolean; files: SaveFile[];
   backups: Backup[]; up_to_date: boolean; manifest: boolean;
+  shortcut?: boolean; cloud_steam?: boolean; custom?: string[]; game_dir?: string;
 }
-export interface SaveGame { appid: string; name: string; installed: boolean; backups: number; last: number }
+export interface SaveGame { appid: string; name: string; installed: boolean; backups: number; last: number; kind?: "steam" | "otro"; cloud?: boolean; known?: boolean | null }
 export interface SaveGames { games: SaveGame[]; manifest: boolean; auto: boolean; mirror: string; clouds?: string[]; ok?: boolean; msg?: string }
 
 export const partidas = callable<[string], SaveStatus>("partidas");
 export const partidasJuegos = callable<[], SaveGames>("partidas_juegos");
 export const partidasCopia = callable<[string, string], { ok: boolean; same?: boolean; empty?: boolean; msg?: string; id?: string }>("partidas_copia");
 const partidasRestaurar = callable<[string, string], { ok: boolean; msg?: string; restored?: number }>("partidas_restaurar");
+const partidasCarpeta = callable<[string, string], { ok: boolean; msg?: string; custom?: string[] }>("partidas_carpeta");
 export const partidasAuto = callable<[boolean], { ok: boolean; auto?: boolean }>("partidas_auto");
 
 const OK = "#5ad17a", PEND = "#f5c542", OFF = "#8b929a";
+const SOURCE: Record<string, string> = { elegida: "carpeta que elegiste", receta: "receta de GameFix", forgeinator: "datos de Forgeinator", ludusavi: "base de datos de Ludusavi" };
 
 export function ago(at: number): string {
   if (!at) return "nunca";
@@ -39,6 +42,7 @@ const kb = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024)
 /** Una línea de resumen para la franja de la página del juego y para la cabecera de parches. */
 export function saveSummary(s: SaveStatus | null): { text: string; color: string } | null {
   if (!s || !s.known) return null;
+  if (s.cloud_steam && !s.custom?.length && !s.backups.length) return null;  // 0.7.0: Steam ya guarda sus partidas
   const last = s.backups[0];
   if (!s.files.length && !last) return { text: "Partidas: todavía no hay ninguna", color: OFF };
   if (!last) return { text: "Partidas: sin copia", color: PEND };
@@ -77,6 +81,17 @@ export const SavesView = ({ appid, name, installed, onChange, dest }: { appid: s
     </ConfirmModal>,
   );
 
+  const pick = () => {
+    const start = st?.custom?.[0] || st?.game_dir || "/home/bazzite";
+    openFilePicker(FileSelectionType.FOLDER, start, false, true).then((r) => {
+      partidasCarpeta(appid, r.realpath || r.path).then((x) => {
+        toaster.toast({ title: name, body: x.ok ? `Carpeta de partidas: ${x.custom?.[0] ?? ""}` : (x.msg || "No se pudo") });
+        reload();
+      });
+    }, () => null);
+  };
+  const unpick = () => partidasCarpeta(appid, "").then(() => { toaster.toast({ title: name, body: "Carpeta quitada: vuelve a la detección automática" }); reload(); });
+
   if (!st) return <div style={{ opacity: 0.7 }}>Buscando partidas…</div>;
   if (st.ok === false) return <div>Error: {st.msg}</div>;
   const sum = saveSummary(st);
@@ -87,12 +102,24 @@ export const SavesView = ({ appid, name, installed, onChange, dest }: { appid: s
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 700, color: sum?.color ?? OFF }}>{sum?.text ?? "No sé dónde guarda este juego sus partidas"}</div>
           <div style={{ fontSize: 12, opacity: 0.6 }}>
-            {st.known ? `Ubicación: ${st.source === "receta" ? "receta de GameFix" : "base de datos de Ludusavi"}${st.proton ? " · dentro del prefijo de Proton (se borra al desinstalar)" : ""}` :
-              st.manifest ? "Ludusavi no conoce este juego" : "Instala Ludusavi para que GameFix sepa dónde guarda cada juego"}
+            {st.known ? `Ubicación: ${SOURCE[st.source] ?? st.source}${st.proton ? " · dentro del prefijo de Proton (se borra al desinstalar)" : ""}` :
+              "No sé dónde guarda este juego: elige su carpeta de partidas"}
           </div>
         </div>
         {st.known && installed ? <DialogButton style={{ width: "auto", minWidth: 170 }} disabled={busy || !st.files.length} onClick={copy}>{busy ? "Trabajando…" : "Hacer copia ahora"}</DialogButton> : null}
       </div>
+      {st.cloud_steam && !st.custom?.length ? (
+        <div style={{ fontSize: 13, color: OK, margin: "-4px 0 12px 34px" }}>☁ Este juego guarda sus partidas en Steam Cloud: GameFix no hace copias al cerrarlo.</div>
+      ) : null}
+      {installed ? (
+        <Focusable style={{ display: "flex", gap: 8, alignItems: "center", margin: "-4px 0 12px 34px", flexWrap: "wrap" }} flow-children="horizontal">
+          {st.custom?.length ? <span style={{ fontSize: 12, opacity: 0.75 }}>Carpeta elegida: {st.custom[0]}</span> : null}
+          <DialogButton style={{ width: "auto", minWidth: 0, padding: "0 14px", fontSize: 13 }} onClick={pick}>
+            {st.custom?.length ? "Cambiar carpeta" : st.known ? "Usar otra carpeta" : "Elegir carpeta de partidas"}
+          </DialogButton>
+          {st.custom?.length ? <DialogButton style={{ width: "auto", minWidth: 0, padding: "0 14px", fontSize: 13 }} onClick={unpick}>Quitar</DialogButton> : null}
+        </Focusable>
+      ) : null}
 
       {dest ? <div style={{ fontSize: 12, color: OK, margin: "-4px 0 12px 34px" }}>☁ Las copias también van a: {dest}</div> : null}
       {st.files.length ? (

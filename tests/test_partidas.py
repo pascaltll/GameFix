@@ -25,6 +25,20 @@ MANIFEST = '''Juego:
     Juego: {}
   steam:
     id: 123
+Con Nube:
+  cloud:
+    steam: true
+  files:
+    <base>/s:
+      tags:
+        - save
+  steam:
+    id: 777
+Solo Nombre™:
+  files:
+    <home>/.solo:
+      tags:
+        - save
 Otro: Juego's:
   id:
     steamExtra:
@@ -92,3 +106,45 @@ def test_marcadores_seguros():
     assert saves._from_marker("<base>/../fuera", ph) is None
     assert saves._from_marker("<base>/a/b", ph) == "/juego/a/b"
     assert saves._to_marker("/juego/a/b", ph) == "<base>/a/b"
+
+
+def test_nube_y_nombres():
+    games, names = saves.parse_manifest_full(MANIFEST.splitlines(True))
+    assert games["777"]["cloud_steam"] and not games["123"]["cloud_steam"]
+    assert names[saves.norm_name("solo nombre")]["files"][0]["path"] == "<home>/.solo"
+    assert names[saves.norm_name("JUEGO")] == "123"
+
+
+def test_accesos_no_steam():
+    import struct
+    from gamefix import steam
+
+    def entry(appid, name, exe, sd):
+        return (b"\x00" + b"0" + b"\x00" + b"\x02appid\x00" + struct.pack("<I", appid) + b"\x01AppName\x00" + name + b"\x00"
+                + b"\x01Exe\x00" + exe + b"\x00\x01StartDir\x00" + sd + b"\x00\x08")
+    data = b"\x00shortcuts\x00" + entry(3000000001, b"Uno", b'"/a/uno.sh"', b"/a/") + entry(3000000002, "Dos™".encode(), b"/b", b"/b") + b"\x08\x08"
+    sc = steam.parse_shortcuts(data)
+    assert sc["3000000001"] == {"name": "Uno", "exe": '"/a/uno.sh"', "startdir": "/a/"}
+    assert sc["3000000002"]["name"] == "Dos™"
+
+
+def test_forgeinator(tmp_path):
+    root = tmp_path / "Games" / "launcher"
+    (root / "shortcuts").mkdir(parents=True)
+    (root / "games").mkdir()
+    (root / "games" / "juego.toml").write_text('id = "juego"\ninstall_dir = "%s"\npreserve = ["saves/", "memcards/", "savedata_backups/", "config.ini", "cache/"]\n' % (tmp_path / "j"))
+    base, rs = saves.forgeinator_rules({"exe": '"%s"' % (root / "shortcuts" / "juego.sh")})
+    assert base == str(tmp_path / "j") and rs == ["<base>/saves", "<base>/memcards"]
+
+
+def test_carpeta_elegida(partidas, tmp_path):
+    d = tmp_path / "mis-partidas"
+    d.mkdir()
+    (d / "a.sav").write_text("x")
+    saves.set_custom("4000000000", str(d))
+    st = saves.status("4000000000", cfg=None)
+    assert st["source"] == "elegida" and len(st["files"]) == 1
+    with pytest.raises(saves.SaveError):
+        saves.set_custom("4000000000", os.path.expanduser("~"))
+    saves.set_custom("4000000000", "")
+    assert saves.status("4000000000")["custom"] == []

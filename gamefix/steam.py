@@ -97,3 +97,40 @@ def game_running(game_dir: str) -> bool:
         if gd in cmd or game_dir in cmd or any(w in cmd for w in win):
             return True
     return False
+
+
+def shortcuts(env=None) -> dict:
+    """Juegos que no son de Steam (accesos de shortcuts.vdf del usuario más reciente): {appid: {name, exe, startdir}}."""
+    import glob
+    import struct
+    best = None
+    for root in steam_roots(env):
+        for f in glob.glob(os.path.join(root, "userdata", "*", "config", "shortcuts.vdf")):
+            if best is None or os.path.getmtime(f) > os.path.getmtime(best):
+                best = f
+    if not best:
+        return {}
+    try:
+        with open(best, "rb") as fh:
+            data = fh.read()
+    except OSError:
+        return {}
+    return parse_shortcuts(data)
+
+
+def parse_shortcuts(data: bytes) -> dict:
+    """Puro (probado): lector mínimo del shortcuts.vdf binario (appid, AppName, Exe, StartDir de cada acceso)."""
+    import struct
+    out = {}
+    starts = [m.start() for m in re.finditer(rb"\x02appid\x00", data, re.I)]
+    for i, st in enumerate(starts):
+        blk = data[st:starts[i + 1] if i + 1 < len(starts) else len(data)]
+        m = re.match(rb"\x02appid\x00(.{4})", blk, re.S | re.I)
+        if not m:
+            continue
+        def txt(key):
+            mm = re.search(rb"\x01" + key + rb"\x00([^\x00]*)\x00", blk, re.I)
+            return mm.group(1).decode("utf-8", "replace") if mm else ""
+        appid = struct.unpack("<I", m.group(1))[0]
+        out[str(appid)] = {"name": txt(b"AppName"), "exe": txt(b"Exe"), "startdir": txt(b"StartDir")}
+    return out
