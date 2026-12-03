@@ -236,8 +236,11 @@ class Plugin:
     async def nube_activar(self, name: str, on: bool) -> dict:
         return await asyncio.to_thread(_save_call, lambda: {"ok": True, "enabled": clouds.set_enabled(name, bool(on))})
 
-    async def nube_oauth(self, kind: str, name: str) -> dict:
-        return await asyncio.to_thread(_save_call, clouds.oauth_start, kind, name)
+    async def nube_oauth(self, kind: str, name: str, client: dict | None = None, replace: bool = False) -> dict:
+        return await asyncio.to_thread(_save_call, clouds.oauth_start, kind, name, client or {}, bool(replace))
+
+    async def nube_oauth_pendiente(self) -> dict:
+        return clouds.oauth_pending()
 
     async def nube_oauth_estado(self, job: str) -> dict:
         return clouds.oauth_status(job)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+- **OneDrive/Drive/Dropbox: error -102 al volver del inicio de sesión.** Al abrir el navegador, Steam sale de la página de GameFix y el formulario, al desmontarse, cancelaba `rclone authorize` (en el registro: inicio y «código -15» en el mismo segundo); el navegador volvía a un puerto cerrado. Ahora el inicio de sesión vive fuera del formulario: espera hasta 10 min, avisa con una notificación al conectar y, al volver a Nubes, se ve «Esperando el inicio de sesión…» con «Cancelar». Cancelar a mano queda en el registro.
+- **Google Drive con client_id propio** (el acceso compartido de rclone se retira en 2026): campos opcionales al añadir Drive y botón «Usar client_id propio» en una nube Drive existente (vuelve a iniciar sesión y la reescribe con el ID nuevo, sin perder las copias). Se comprueba el formato; el secreto queda solo en el rclone.conf de GameFix (permisos 600) y nunca en el registro.
+
 ## 0.7.0
 - **Partidas solo donde hacen falta** (lo pidió el usuario): juegos de Steam **sin Steam Cloud** (Ludusavi marca `cloud: steam`; de 53 quedan 10) y **juegos que no son de Steam** (los 40 accesos de shortcuts.vdf). Los que tienen Steam Cloud no salen en la lista, la franja no muestra partidas y no se copian al cerrarlos (salvo carpeta elegida o copias anteriores).
 - Juegos que no son de Steam: dónde guardan sale de (1) la **carpeta que elijas** con el selector de Decky («Elegir carpeta de partidas»; se guarda en `partidas_rutas`), (2) **Forgeinator** (`install_dir` + lo de `preserve` que parece partida: saves/, memcards/, savedata/…; sin copias de seguridad ni cachés), (3) **Ludusavi por nombre**. Probado: Tenkaichi 3, CTR, GOW3/SpartanPort.

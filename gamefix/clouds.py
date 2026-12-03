@@ -125,7 +125,8 @@ def remotes() -> list:
     for name, cfg in d.items():
         t = cfg.get("type", "")
         out.append({"name": name, "type": t, "provider": PROVIDERS.get(t, {}).get("name", t), "enabled": name in en,
-                    "where": cfg.get("url") or cfg.get("host") or "", "last": st.get(name, {})})
+                    "where": cfg.get("url") or cfg.get("host") or "", "last": st.get(name, {}),
+                    "own_client": bool(cfg.get("client_id"))})
     return sorted(out, key=lambda r: r["name"].lower())
 
 
@@ -150,8 +151,16 @@ def create(kind: str, name: str, fields: dict) -> dict:
         raise CloudError("Tipo de nube no válido aquí")
     if not valid_name(name):
         raise CloudError("Nombre no válido (letras, números, - y _)")
-    if any(r["name"] == name for r in remotes()):
+    if not replace and any(r["name"] == name for r in remotes()):
         raise CloudError("Ya existe una nube con ese nombre")
+    params = dict(prov["params"])
+    cid, csec = ((client or {}).get("client_id") or "").strip(), ((client or {}).get("client_secret") or "").strip()
+    if cid or csec:
+        if kind != "drive":
+            raise CloudError("El client_id propio solo está preparado para Google Drive")
+        if not re.fullmatch(r"[\w.-]+\.apps\.googleusercontent\.com", cid) or not re.fullmatch(r"[\w-]{10,}", csec):
+            raise CloudError("Client ID o secreto no válidos (el ID termina en .apps.googleusercontent.com)")
+        params.update(client_id=cid, client_secret=csec)
     args = ["config", "create", name, kind]
     params = dict(prov["params"])
     for f in prov.get("fields", []):
@@ -192,7 +201,10 @@ def delete(name: str) -> dict:
 
 # ---------- OAuth (Drive, Dropbox, OneDrive) ----------
 
-def oauth_start(kind: str, name: str) -> dict:
+OAUTH_TIMEOUT = 600  # 0.7.1: el inicio de sesión espera 10 min aunque el panel se cierre (el navegador de Steam lo cierra)
+
+
+def oauth_start(kind: str, name: str, client: dict | None = None, replace: bool = False) -> dict:
     """Lanza `rclone authorize`: abre un servidor local (127.0.0.1:53682) y devuelve la dirección para iniciar sesión.
     Al terminar el inicio de sesión, crea la nube con el token. El panel consulta oauth_status(job)."""
     prov = PROVIDERS.get(kind)
@@ -200,8 +212,16 @@ def oauth_start(kind: str, name: str) -> dict:
         raise CloudError("Tipo de nube no válido")
     if not valid_name(name):
         raise CloudError("Nombre no válido (letras, números, - y _)")
-    if any(r["name"] == name for r in remotes()):
+    if not replace and any(r["name"] == name for r in remotes()):
         raise CloudError("Ya existe una nube con ese nombre")
+    params = dict(prov["params"])
+    cid, csec = ((client or {}).get("client_id") or "").strip(), ((client or {}).get("client_secret") or "").strip()
+    if cid or csec:
+        if kind != "drive":
+            raise CloudError("El client_id propio solo está preparado para Google Drive")
+        if not re.fullmatch(r"[\w.-]+\.apps\.googleusercontent\.com", cid) or not re.fullmatch(r"[\w-]{10,}", csec):
+            raise CloudError("Client ID o secreto no válidos (el ID termina en .apps.googleusercontent.com)")
+        params.update(client_id=cid, client_secret=csec)
     exe = rclone()
     if not exe:
         raise CloudError("Falta rclone")
@@ -210,13 +230,23 @@ def oauth_start(kind: str, name: str) -> dict:
             j["proc"].terminate()
             j["state"] = "cancelado"
     args = [exe, "authorize", kind]
-    if prov["params"]:  # 0.6.1: las opciones (scope de Drive) van ya al pedir permiso; si no, Google pedía acceso a TODO el Drive
-        args.append(_blob(prov["params"]))
-    paths.log("nubes: inicio de sesión", kind, name, "(opciones: %s)" % ", ".join(prov["params"]) if prov["params"] else "")
+    if params:  # 0.6.1: las opciones (scope de Drive, client_id) van ya al pedir permiso
+        args.append(_blob(params))
+    paths.log("nubes: inicio de sesión", kind, name, "(opciones: %s)" % ", ".join(params) if params else "",
+              "reconectar" if replace else "")  # solo los nombres de las opciones: nunca el secreto
     proc = subprocess.Popen(args + ["--auth-no-open-browser"], stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, env=dict(os.environ, RCLONE_CONFIG=conf_path()))
     job = uuid.uuid4().hex[:10]
-    _JOBS[job] = {"state": "esperando", "url": "", "proc": proc, "msg": "", "name": name}
+    _JOBS[job] = {"state": "esperando", "url": "", "proc": proc, "msg": "", "name": name, "kind": kind}
+
+    def expire():
+        if _JOBS[job]["state"] == "esperando":
+            paths.log("nubes: inicio de sesión caducado (10 min)", kind, name)
+            proc.terminate()
+            _JOBS[job].update(state="error", msg="Pasaron 10 minutos sin terminar el inicio de sesión")
+    timer = threading.Timer(OAUTH_TIMEOUT, expire)
+    timer.daemon = True
+    timer.start()
     t0 = time.time()
     out = []
 
@@ -232,7 +262,8 @@ def oauth_start(kind: str, name: str) -> dict:
         paths.log("nubes: rclone authorize terminó", kind, "código", proc.returncode, "permiso recibido" if token else "sin permiso",
                   "" if token else _clean_err(txt))
         if proc.returncode == 0 and token:
-            args = ["config", "create", name, kind, "token=" + token] + ["%s=%s" % kv for kv in prov["params"].items()]
+            timer.cancel()
+            args = ["config", "create", name, kind, "token=" + token] + ["%s=%s" % kv for kv in params.items()]
             p = _run(args + ["--non-interactive"], timeout=60)
             if p.returncode == 0:
                 r = test(name)
@@ -296,9 +327,18 @@ def oauth_status(job: str) -> dict:
 def oauth_cancel(job: str) -> dict:
     j = _JOBS.get(job)
     if j and j["state"] == "esperando":
+        paths.log("nubes: inicio de sesión cancelado por el usuario", j.get("kind", ""), j["name"])
         j["proc"].terminate()
         j["state"] = "cancelado"
     return {"ok": True}
+
+
+def oauth_pending() -> dict:
+    """El inicio de sesión que sigue esperando (para que el panel lo retome al volver del navegador)."""
+    for job, j in _JOBS.items():
+        if j["state"] == "esperando":
+            return {"job": job, "url": j["url"], "name": j["name"], "kind": j.get("kind", "")}
+    return {}
 
 
 # ---------- subir / traer ----------

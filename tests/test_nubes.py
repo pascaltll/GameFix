@@ -81,3 +81,14 @@ def test_salida_de_authorize():
     assert json.loads(clouds.parse_authorize_output("--->\n%s\n<---End paste" % blob))["access_token"] == "a"
     assert clouds.parse_authorize_output("Error: algo") is None
     assert clouds._blob({"scope": "drive.file"}) == base64.urlsafe_b64encode(b'{"scope":"drive.file"}').decode().rstrip("=")
+
+
+def test_client_id_propio_se_valida(monkeypatch):
+    monkeypatch.setattr(clouds, "remotes", lambda: [])
+    monkeypatch.setattr(clouds, "rclone", lambda: "/bin/false")
+    for bad in ({"client_id": "x", "client_secret": "GOCSPX-abcdefghij"}, {"client_id": "1-a.apps.googleusercontent.com", "client_secret": "no"}):
+        with pytest.raises(clouds.CloudError):
+            clouds.oauth_start("drive", "gdrive", bad)
+    with pytest.raises(clouds.CloudError):
+        clouds.oauth_start("onedrive", "od", {"client_id": "1-a.apps.googleusercontent.com", "client_secret": "GOCSPX-abcdefghij"})
+    assert clouds.oauth_pending() == {} or clouds.oauth_pending().get("job")
