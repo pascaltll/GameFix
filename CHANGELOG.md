@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+- Recetas con **ajustes de .ini** (`ini`: archivo, sección, clave, valor; `create` para crearlo): se aplican tras copiar los archivos, conservando comentarios, orden, estilo y finales de línea. Si el .ini es del juego se guarda el original; al deshacer vuelve entero, o solo nuestras claves si lo tocaste después.
+- **Opciones de lanzamiento de Steam** (`launch_options`, con `%command%`): el panel las lee de Steam, las combina con las que ya tenías (lo tuyo se conserva), las pone y las anota; al deshacer vuelven las anteriores, salvo que las cambiaras a mano.
+- Recetas solo de ajustes (sin archivos) permitidas. RTCW pone sola la opción que cambia WolfSP.exe por ioWolfSP.x64.exe.
+- El diálogo de confirmación y la terminal enseñan cada ajuste (`valor anterior → nuevo`) y las opciones de lanzamiento.
+
 ## 0.1.2
 - Adoptar un parche ya puesto a mano: el diálogo lo dice claro («El parche ya está puesto… no se copia nada; GameFix lo registra para poder deshacerlo») en vez de «3 ya estaban iguales», y el botón dice «Adoptar».
 

@@ -68,6 +68,23 @@ class Plugin:
         paths.log("panel: deshacer", rid, "(prueba)" if prueba else "")
         return await asyncio.to_thread(_run, engine.undo, rid, prueba)
 
+    async def lanzamiento(self, rid: str, current: str = "") -> dict:
+        """Opciones de lanzamiento a poner (las de la receta combinadas con las que ya tiene el juego). Las anota para deshacer."""
+        def go():
+            r = engine.load_recipes().get(rid)
+            if not r or not r.get("launch_options"):
+                return {"ok": False, "error": "La receta no pide opciones de lanzamiento"}
+            value = engine.merge_launch(current or "", r["launch_options"])
+            try:
+                engine.set_launch(r, current or "", value)
+            except engine.FixError as e:
+                return {"ok": False, "error": str(e)}
+            return {"ok": True, "value": value, "appid": int(r["appid"])}
+        return await asyncio.to_thread(go)
+
+    async def log(self, text: str) -> None:
+        paths.log("panel:", str(text)[:300])
+
     async def _main(self):
         paths.log("plugin cargado", __version__)
         decky.logger.info("GameFix %s cargado", __version__)

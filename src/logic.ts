@@ -3,11 +3,14 @@ export type State = "no_instalado" | "sin_aplicar" | "ya_puesto" | "aplicado" | 
 export interface Fix {
   id: string; name: string; game: string; appid: string; state: State; installed: boolean; in_steam: boolean;
   description: string; notes: string; why?: string; changed?: string[]; version?: string; source: string;
+  launch_options?: string; ini?: number; launch?: { set?: string; previous?: string };
 }
 export interface Lista { version: string; fixes: Fix[]; mods_dirs: string[] }
 export interface Report {
   dry_run?: boolean; copied?: string[]; same?: string[]; backed_up?: string[];
   restored?: string[]; removed?: string[]; kept_changed?: string[]; missing_backup?: string[];
+  ini_changes?: Array<{ file: string; section: string; key: string; old: string | null; new: string }>; ini_same?: string[];
+  ini_reverted?: string[]; launch_options?: string; launch_set?: string; launch_restore?: string;
 }
 export interface Res { ok: boolean; error?: string; report?: Report; status?: Fix }
 
@@ -24,7 +27,8 @@ export function summary(r: Report | undefined): string[] {
   const n = (a?: string[]) => (a ? a.length : 0);
   const out: string[] = [];
   // 0.1.2: parche ya puesto a mano (todo igual, nada que copiar): decirlo claro en vez de «N ya estaban iguales».
-  if (!n(r.copied) && n(r.same) && !n(r.restored) && !n(r.removed)) {
+  const iniN = r.ini_changes ? r.ini_changes.length : 0;
+  if (!n(r.copied) && n(r.same) && !n(r.restored) && !n(r.removed) && !iniN && !r.launch_options) {
     return [`El parche ya está puesto: sus ${n(r.same)} archivos (${r.same!.slice(0, 4).join(", ")}) son idénticos a los del zip.`,
             "No se copia nada. Al confirmar, GameFix lo registra como suyo para que puedas deshacerlo desde aquí."];
   }
@@ -35,6 +39,12 @@ export function summary(r: Report | undefined): string[] {
   if (n(r.removed)) out.push(`${n(r.removed)} archivo(s) del parche se quitarán`);
   if (n(r.kept_changed)) out.push(`${n(r.kept_changed)} cambiado(s) por ti: se dejan como están`);
   if (n(r.missing_backup)) out.push(`ATENCIÓN: falta la copia de ${n(r.missing_backup)} original(es)`);
+  // 0.2.0: ajustes de .ini y opciones de lanzamiento
+  for (const c of (r.ini_changes ?? []).slice(0, 5)) out.push(`Ajuste ${c.file} › ${c.key}: ${c.old ?? "(sin valor)"} → ${c.new}`);
+  if (iniN > 5) out.push(`…y ${iniN - 5} ajuste(s) más`);
+  if (n(r.ini_reverted)) out.push(`${r.ini_reverted!.join(", ")}: lo cambiaste después; solo vuelven los ajustes de GameFix`);
+  if (r.launch_options) out.push(`Opciones de lanzamiento en Steam: ${r.launch_options}`);
+  if (r.launch_set) out.push(`Opciones de lanzamiento: vuelven a ${r.launch_restore ? `«${r.launch_restore}»` : "vacías"}`);
   return out.length ? out : ["Nada que cambiar."];
 }
 

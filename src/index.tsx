@@ -10,6 +10,24 @@ import { STATE_TEXT, summary, type Fix, type Lista, type Res, type State } from 
 const lista = callable<[], Lista>("lista");
 const aplicar = callable<[string, boolean], Res>("aplicar");
 const deshacer = callable<[string, boolean], Res>("deshacer");
+const lanzamiento = callable<[string, string], { ok: boolean; value?: string; appid?: number; error?: string }>("lanzamiento");
+const blog = callable<[string], void>("log");
+
+// Opciones de lanzamiento de un juego de Steam (las lee Steam; el backend no puede).
+interface AppsApi { RegisterForAppDetails(id: number, cb: (d: { strLaunchOptions?: string }) => void): { unregister(): void }; SetAppLaunchOptions(id: number, s: string): void }
+const apps = (): AppsApi => (window as unknown as { SteamClient: { Apps: AppsApi } }).SteamClient.Apps;
+function getLaunch(appid: number): Promise<string> {
+  return new Promise((resolve) => {
+    let done = false;
+    const h = apps().RegisterForAppDetails(appid, (d) => {
+      if (done) return;
+      done = true;
+      window.setTimeout(() => { try { h.unregister(); } catch { /* ya */ } }, 0);
+      resolve(String(d?.strLaunchOptions ?? ""));
+    });
+    window.setTimeout(() => { if (!done) { done = true; try { h.unregister(); } catch { /* ya */ } resolve(""); } }, 3000);
+  });
+}
 
 const STATE_COLOR: Record<State, string> = {
   no_instalado: "#8b929a", sin_aplicar: "#f5c542", ya_puesto: "#7cc4ff", aplicado: "#5ad17a", modificado: "#ff9b54",
@@ -42,6 +60,12 @@ const FixBlock = ({ f, busy, run }: { f: Fix; busy: boolean; run: (f: Fix, undo:
       {f.state === "modificado" && f.changed?.length ? (
         <PanelSectionRow><div style={{ fontSize: 12, color: "#ff9b54" }}>Cambiados: {f.changed.slice(0, 4).join(", ")} (¿una actualización de Steam?)</div></PanelSectionRow>
       ) : null}
+      {f.launch_options || f.ini ? (
+        <PanelSectionRow><div style={{ fontSize: 12, opacity: 0.8 }}>
+          {f.ini ? <div>Ajustes de .ini: {f.ini}</div> : null}
+          {f.launch_options ? <div>Opciones de lanzamiento: <code>{f.launch?.set || f.launch_options}</code></div> : null}
+        </div></PanelSectionRow>
+      ) : null}
       {f.notes ? <PanelSectionRow><div style={{ fontSize: 12, opacity: 0.8 }}>{f.notes}</div></PanelSectionRow> : null}
       {actions.map(([label, undo]) => (
         <PanelSectionRow key={label}>
@@ -51,6 +75,31 @@ const FixBlock = ({ f, busy, run }: { f: Fix; busy: boolean; run: (f: Fix, undo:
     </PanelSection>
   );
 };
+
+async function applyLaunch(f: Fix): Promise<string> {
+  if (!f.launch_options) return "";
+  const appid = Number(f.appid);
+  const cur = await getLaunch(appid);
+  const r = await lanzamiento(f.id, cur);
+  if (!r.ok || r.value === undefined) return ` · opciones de lanzamiento: ${r.error ?? "?"}`;
+  if (r.value !== cur) apps().SetAppLaunchOptions(appid, r.value);
+  void blog(`lanzamiento ${f.id}: «${cur}» → «${r.value}»`);
+  return " · opciones de lanzamiento puestas";
+}
+
+async function undoLaunch(f: Fix, r: Res): Promise<string> {
+  const rep = r.report;
+  if (!rep?.launch_set) return "";
+  const appid = Number(f.appid);
+  const cur = await getLaunch(appid);
+  if (cur.trim() !== rep.launch_set.trim()) {
+    void blog(`deshacer lanzamiento ${f.id}: cambiadas a mano («${cur}»), no se tocan`);
+    return " · las opciones de lanzamiento las cambiaste tú: no se tocan";
+  }
+  apps().SetAppLaunchOptions(appid, rep.launch_restore ?? "");
+  void blog(`deshacer lanzamiento ${f.id}: «${cur}» → «${rep.launch_restore ?? ""}»`);
+  return " · opciones de lanzamiento devueltas";
+}
 
 const Content = () => {
   const [data, setData] = useState<Lista | null>(null);
@@ -71,9 +120,13 @@ const Content = () => {
       const title = undo ? `Deshacer en ${f.game}` : `${f.name} en ${f.game}`;
       confirmar(title, summary(pre.report), undo ? "Deshacer" : (f.state === "ya_puesto" ? "Adoptar" : "Aplicar"), () => {
         setBusy(f.id);
-        fn(f.id, false).then((r) => {
+        fn(f.id, false).then(async (r) => {
+          let extra = "";
+          if (r.ok) {
+            try { extra = undo ? await undoLaunch(f, r) : await applyLaunch(f); } catch (e) { extra = ` · opciones de lanzamiento: ${String(e)}`; }
+          }
           setBusy("");
-          toaster.toast({ title: f.game, body: r.ok ? (undo ? "Vuelve a su estado original" : (f.state === "ya_puesto" ? "Parche registrado: ya puedes deshacerlo desde aquí" : "Parche aplicado")) : (r.error || "No se pudo") });
+          toaster.toast({ title: f.game, body: (r.ok ? (undo ? "Vuelve a su estado original" : (f.state === "ya_puesto" ? "Parche registrado: ya puedes deshacerlo desde aquí" : "Parche aplicado")) : (r.error || "No se pudo")) + extra });
           load();
         }, (e) => { setBusy(""); toaster.toast({ title: f.game, body: String(e) }); });
       });

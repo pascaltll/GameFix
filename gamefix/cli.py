@@ -38,6 +38,16 @@ def _report(rep: dict, verbo: str):
                    ("missing_backup", "FALTA la copia del original")):
         for p in rep.get(k, []):
             print("  %s%-24s %s" % (pre, txt, p))
+    for c in rep.get("ini_changes", []):
+        print("  %s%-24s %s [%s] %s: %s → %s" % (pre, "ajuste .ini", c["file"], c["section"], c["key"], c["old"], c["new"]))
+    for c in rep.get("ini_same", []):
+        print("  %s%-24s %s" % (pre, "ajuste ya puesto", c))
+    for p in rep.get("ini_reverted", []):
+        print("  %s%-24s %s" % (pre, "claves devueltas", p))
+    if rep.get("launch_options"):
+        print("  Opciones de lanzamiento (ponlas en Steam › Propiedades, o aplica desde el panel de GameFix): %s" % rep["launch_options"])
+    if rep.get("launch_set"):
+        print("  Opciones de lanzamiento anteriores (vuelve a ponerlas en Steam si las cambió GameFix): %r" % rep.get("launch_restore", ""))
     print(pre + verbo)
 
 

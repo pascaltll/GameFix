@@ -16,7 +16,7 @@ import tempfile
 import time
 import zipfile
 
-from . import paths, sources, steam
+from . import ini, paths, sources, steam
 
 
 class FixError(Exception):
@@ -25,16 +25,21 @@ class FixError(Exception):
 
 # ---------- recetas ----------
 
-REQUIRED = ("id", "name", "game", "appid", "source", "install")
+REQUIRED = ("id", "name", "game", "appid")
 
 
 def validate_recipe(r: dict) -> list:
-    """Puro (probado): lista de errores de una receta (vacía si está bien)."""
+    """Puro (probado): lista de errores de una receta (vacía si está bien). Una receta puede copiar archivos (`install` +
+    `source`), editar .ini (`ini`) y/o pedir opciones de lanzamiento (`launch_options`); al menos una de las tres."""
     errs = ["falta «%s»" % k for k in REQUIRED if k not in r]
     if errs:
         return errs
-    if not isinstance(r["install"], list) or not r["install"]:
+    if not (r.get("install") or r.get("ini") or r.get("launch_options")):
+        return ["la receta no hace nada (ni «install», ni «ini», ni «launch_options»)"]
+    if r.get("install") is not None and (not isinstance(r["install"], list) or not r["install"]):
         errs.append("«install» debe ser una lista con pasos")
+    if r.get("install") and not isinstance(r.get("source"), dict):
+        errs.append("«install» necesita «source»")
     for i, st in enumerate(r.get("install") or []):
         if not isinstance(st, dict) or "from" not in st:
             errs.append("paso %d sin «from»" % (i + 1))
@@ -42,8 +47,18 @@ def validate_recipe(r: dict) -> list:
         to = str(st.get("to", ""))
         if to.startswith("/") or ".." in to.replace("\\", "/").split("/"):
             errs.append("paso %d: destino fuera de la carpeta del juego" % (i + 1))
-    if r["source"].get("type") not in ("local", "github-release"):
+    if r.get("source") and r["source"].get("type") not in ("local", "github-release"):
         errs.append("fuente desconocida")
+    for i, e in enumerate(r.get("ini") or []):
+        if not isinstance(e, dict) or not all(k in e for k in ("file", "key", "value")):
+            errs.append("ini %d: hacen falta «file», «key» y «value»" % (i + 1))
+            continue
+        f = str(e["file"])
+        if f.startswith("/") or ".." in f.replace("\\", "/").split("/"):
+            errs.append("ini %d: archivo fuera de la carpeta del juego" % (i + 1))
+    lo = r.get("launch_options")
+    if lo is not None and (not isinstance(lo, str) or "%command%" not in lo):
+        errs.append("«launch_options» debe incluir %command%")
     return errs
 
 
@@ -200,24 +215,91 @@ def locate(recipe: dict) -> dict:
     return g
 
 
+def _apply_ini(recipe, gd, plan, files, prev, bdir, report, dry_run):
+    """Ediciones de .ini, después de copiar los archivos. Si el .ini lo trae el parche, se edita la copia ya puesta (en una
+    prueba, la del parche). Si es del juego, se guarda el original entero antes del primer cambio. Devuelve lo cambiado con
+    su valor anterior (para deshacer clave a clave si el usuario tocó el archivo después)."""
+    edits = recipe.get("ini") or []
+    if not edits:
+        return prev.get("ini") or []
+    vars_ = resolve_vars(recipe, gd)
+    planned = {d: s_ for s_, d in plan}
+    by_path = {f["path"]: f for f in files}
+    prev_log = {(e["file"], e["section"].lower(), e["key"].lower()): e for e in prev.get("ini") or []}
+    log = []
+    texts = {}
+    for e in edits:
+        rel = _safe_rel(str(e["file"]).format(**vars_))
+        dst = os.path.join(gd, rel)
+        if rel not in texts:
+            if dry_run and rel in planned:
+                texts[rel] = ini.read(planned[rel])
+            elif os.path.isfile(dst):
+                texts[rel] = ini.read(dst)
+            elif e.get("create"):
+                texts[rel] = ""
+            else:
+                raise FixError("No existe «%s» en el juego (¿falta arrancarlo una vez para que lo cree?)" % rel)
+        sec, key, val = str(e.get("section", "")), str(e["key"]), str(e["value"]).format(**vars_)
+        old = ini.get(texts[rel], sec, key)
+        pk = (rel, sec.lower(), key.lower())
+        before = prev_log[pk]["old"] if pk in prev_log else old  # el valor original es el de antes de GameFix
+        log.append({"file": rel, "section": sec, "key": key, "old": before, "new": val})
+        if old == val:
+            report["ini_same"].append("%s [%s] %s=%s" % (rel, sec, key, val))
+            continue
+        report["ini_changes"].append({"file": rel, "section": sec, "key": key, "old": old, "new": val})
+        texts[rel] = ini.set_(texts[rel], sec, key, val)
+    if dry_run:
+        return log
+    for rel, text in texts.items():
+        dst = os.path.join(gd, rel)
+        if not any(c["file"] == rel for c in report["ini_changes"]):
+            continue
+        entry = by_path.get(rel)
+        if entry is None:  # .ini del juego (no del parche): se guarda el original antes de tocarlo
+            existed = os.path.isfile(dst)
+            prevf = {f["path"]: f for f in prev.get("files", [])}.get(rel)
+            entry = {"path": rel, "sha256": "", "had_original": bool(prevf["had_original"]) if prevf else existed, "ini": True}
+            if existed and not prevf:
+                b = os.path.join(bdir, rel)
+                if not os.path.exists(b):
+                    os.makedirs(os.path.dirname(b), exist_ok=True)
+                    shutil.copy2(dst, b)
+                report["backed_up"].append(rel)
+            files.append(entry)
+            by_path[rel] = entry
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        tmp = dst + ".gamefix-tmp"
+        ini.write(tmp, text, like=dst if os.path.isfile(dst) else None)
+        os.replace(tmp, dst)
+        entry["sha256"] = sources.sha256(dst)
+    # los .ini ya con los valores pedidos también se anotan con su hash actual (para «modificado»)
+    for rel in texts:
+        if rel in by_path and not by_path[rel]["sha256"]:
+            by_path[rel]["sha256"] = sources.sha256(os.path.join(gd, rel))
+    return log
+
+
 def apply(recipe: dict, dry_run: bool = False, cfg: dict | None = None) -> dict:
     cfg = cfg or paths.load_config()
     g = locate(recipe)
     gd = g["dir"]
     if not dry_run and steam.game_running(gd):
         raise FixError("Cierra %s antes de parchearlo" % recipe["game"])
-    src = sources.resolve(recipe["source"], cfg)
+    src = sources.resolve(recipe["source"], cfg) if recipe.get("install") else {"path": "", "version": "", "sha256": ""}
     st = load_state()
     prev = st.get(recipe["id"]) or {}
     prev_files = {f["path"]: f for f in prev.get("files", [])}
     bdir = os.path.join(paths.backups_dir(), recipe["id"])
     with tempfile.TemporaryDirectory(prefix="gamefix-") as tmp:
-        if zipfile.is_zipfile(src["path"]):
+        if src["path"] and zipfile.is_zipfile(src["path"]):
             _extract(src["path"], tmp)
-        else:
+        elif src["path"]:
             shutil.copy2(src["path"], os.path.join(tmp, os.path.basename(src["path"])))
-        plan = build_plan(recipe, _src_root(recipe, tmp), gd)
-        report = {"recipe": recipe["id"], "game_dir": gd, "dry_run": dry_run, "copied": [], "same": [], "backed_up": []}
+        plan = build_plan(recipe, _src_root(recipe, tmp), gd) if recipe.get("install") else []
+        report = {"recipe": recipe["id"], "game_dir": gd, "dry_run": dry_run, "copied": [], "same": [], "backed_up": [],
+                  "ini_changes": [], "ini_same": [], "launch_options": recipe.get("launch_options") or ""}
         files = []
         for s, rel in plan:
             dst = os.path.join(gd, rel)
@@ -245,9 +327,11 @@ def apply(recipe: dict, dry_run: bool = False, cfg: dict | None = None) -> dict:
                     shutil.copy2(s, tmpdst)
                     os.replace(tmpdst, dst)
             files.append(entry)
+        ini_log = _apply_ini(recipe, gd, plan, files, prev, bdir, report, dry_run)
     if not dry_run:
         st[recipe["id"]] = {"version": src.get("version") or recipe.get("version", ""), "source_sha256": src["sha256"],
-                            "game_dir": gd, "applied_at": int(time.time()), "files": files}
+                            "game_dir": gd, "applied_at": int(time.time()), "files": files, "ini": ini_log,
+                            "launch": prev.get("launch")}
         save_state(st)
         paths.log("aplicado", recipe["id"], "en", gd, "copiados=%d iguales=%d respaldados=%d"
                   % (len(report["copied"]), len(report["same"]), len(report["backed_up"])))
@@ -264,10 +348,22 @@ def undo(recipe: dict, dry_run: bool = False) -> dict:
         raise FixError("Cierra %s antes de deshacer el parche" % recipe["game"])
     bdir = os.path.join(paths.backups_dir(), recipe["id"])
     report = {"recipe": recipe["id"], "restored": [], "removed": [], "kept_changed": [], "missing_backup": []}
+    def revert_keys(f, dst):
+        text = ini.read(dst)
+        for e in rec.get("ini") or []:
+            if e["file"] == f["path"] and e.get("old") is not None:
+                text = ini.set_(text, e["section"], e["key"], e["old"])
+        ini.write(dst, text, like=dst)
+
     for f in rec["files"]:
         dst = os.path.join(gd, f["path"])
         cur = sources.sha256(dst) if os.path.isfile(dst) else None
-        if f.get("had_original"):
+        if f.get("ini") and cur is not None and cur != f["sha256"]:
+            # .ini del juego que tocaste después: solo vuelven nuestras claves; lo demás que cambiaste se queda
+            report.setdefault("ini_reverted", []).append(f["path"])
+            if not dry_run:
+                revert_keys(f, dst)
+        elif f.get("had_original"):
             b = os.path.join(bdir, f["path"])
             if os.path.isfile(b):
                 report["restored"].append(f["path"])
@@ -283,6 +379,10 @@ def undo(recipe: dict, dry_run: bool = False) -> dict:
                 os.remove(dst)
         else:
             report["kept_changed"].append(f["path"])
+    launch = rec.get("launch") or {}
+    if launch.get("set"):
+        report["launch_restore"] = launch.get("previous", "")
+        report["launch_set"] = launch["set"]
     if not dry_run:
         if not report["missing_backup"]:
             del st[recipe["id"]]
@@ -309,8 +409,24 @@ def _offline_source(recipe: dict, cfg: dict):
     return None
 
 
+def _ini_present(recipe: dict, game_dir: str) -> bool:
+    try:
+        vars_ = resolve_vars(recipe, game_dir)
+        for e in recipe.get("ini") or []:
+            p = os.path.join(game_dir, _safe_rel(str(e["file"]).format(**vars_)))
+            if not os.path.isfile(p) or ini.get(ini.read(p), str(e.get("section", "")), str(e["key"])) != str(e["value"]).format(**vars_):
+                return False
+        return True
+    except (FixError, OSError, KeyError):
+        return False
+
+
 def already_present(recipe: dict, game_dir: str, cfg: dict | None = None) -> bool:
-    """¿Están ya en el juego todos los archivos del parche, idénticos? (puesto a mano antes de GameFix)."""
+    """¿Está ya todo el parche en el juego (archivos idénticos y valores de .ini)? (puesto a mano antes de GameFix)."""
+    if not recipe.get("install"):
+        return bool(recipe.get("ini")) and _ini_present(recipe, game_dir)
+    if not _ini_present(recipe, game_dir):
+        return False
     src = _offline_source(recipe, cfg or paths.load_config())
     if not src:
         return False
@@ -326,9 +442,38 @@ def already_present(recipe: dict, game_dir: str, cfg: dict | None = None) -> boo
         return False
 
 
+def set_launch(recipe: dict, previous: str, value: str) -> None:
+    """Anota las opciones de lanzamiento que puso el panel (y las que había antes, para deshacer)."""
+    st = load_state()
+    rec = st.get(recipe["id"])
+    if not rec:
+        raise FixError("Aplica primero el parche")
+    old = rec.get("launch") or {}
+    rec["launch"] = {"previous": old.get("previous", previous) if old.get("set") else previous, "set": value}
+    save_state(st)
+    paths.log("lanzamiento", recipe["id"], "antes=%r ahora=%r" % (rec["launch"]["previous"], value))
+
+
+def merge_launch(current: str, wanted: str) -> str:
+    """Puro (probado): combina las opciones que ya tiene el juego con las de la receta. Lo de la receta antes de %command%
+    va delante; lo de después, detrás; lo que ya estuviera se conserva. Si ya está todo, no cambia nada."""
+    cur = (current or "").strip()
+    pre, _, post = wanted.partition("%command%")
+    pre, post = pre.strip(), post.strip()
+    if (not pre or pre in cur) and (not post or post in cur) and ("%command%" in cur or not cur):
+        return cur or wanted.strip()
+    if "%command%" in cur:
+        cpre, _, cpost = cur.partition("%command%")
+    else:
+        cpre, cpost = "", cur  # sin %command%, Steam las pone como argumentos del juego
+    parts = [p for p in (pre if pre not in cpre else "", cpre.strip(), "%command%", cpost.strip(), post if post not in cpost else "") if p]
+    return " ".join(parts)
+
+
 def status(recipe: dict) -> dict:
     """Estado: no_instalado | sin_aplicar | ya_puesto (idéntico, puesto a mano) | aplicado | modificado (cambiado desde que se aplicó)."""
-    out = {"id": recipe["id"], "name": recipe["name"], "game": recipe["game"], "appid": str(recipe["appid"])}
+    out = {"id": recipe["id"], "name": recipe["name"], "game": recipe["game"], "appid": str(recipe["appid"]),
+           "launch_options": recipe.get("launch_options") or "", "ini": len(recipe.get("ini") or [])}
     rec = load_state().get(recipe["id"])
     g, why = find(recipe)
     out["installed"] = bool(g)
@@ -345,6 +490,7 @@ def status(recipe: dict) -> dict:
         out["changed"] = bad
         out["version"] = rec.get("version", "")
         out["applied_at"] = rec.get("applied_at")
+        out["launch"] = rec.get("launch") or {}
     else:
         out["state"] = ("ya_puesto" if already_present(recipe, g["dir"]) else "sin_aplicar") if g else "no_instalado"
     return out
