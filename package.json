@@ -1,6 +1,6 @@
 {
   "name": "gamefix",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Parches y arreglos de juegos de Steam con un toque (plugin de Decky).",
   "type": "module",
   "scripts": {

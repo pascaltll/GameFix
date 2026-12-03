@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { FaCheck, FaExclamationTriangle, FaLink, FaSave, FaWrench } from "react-icons/fa";
 
 import { applyMany, lista, opinar, runFix, STATE_COLOR } from "./fixui";
+import { CloudsView } from "./clouds";
 import { ago, partidasAuto, partidasJuegos, saveSummary, SavesView, useSaves, type SaveGame, type SaveGames } from "./saves";
 import {
   CATEGORY_TEXT, COMPAT_COLOR, COMPAT_TEXT, gameVerdict, groupByGame, pending, STATE_TEXT, type Fix, type GameGroup, type Lista,
@@ -218,19 +219,28 @@ export const GameFixPage = () => {
                 {sg.auto ? "✔ Copia automática al cerrar un juego" : "✖ Copia automática desactivada"}
               </DialogButton>
             ) : null}
+            {sg ? (
+              <DialogButton onClick={() => setSsel("__nubes")} onGamepadFocus={() => setSsel("__nubes")}
+                style={{ width: "100%", minWidth: 0, padding: "6px 10px", marginBottom: 10, textAlign: "left", fontSize: 13,
+                         background: ssel === "__nubes" ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.04)" }}>
+                ☁ Nubes y copia externa · {(sg.clouds?.length ?? 0) + (sg.mirror ? 1 : 0)} activa(s)
+              </DialogButton>
+            ) : null}
             {(sg?.games ?? []).map((g) => <SaveRow key={g.appid} g={g} selected={g.appid === scur?.appid} onPick={() => setSsel(g.appid)} />)}
           </>
         )}
       </Focusable>
       <Focusable style={{ flex: 1, minWidth: 0, overflowY: "scroll", paddingBottom: 70 }} flow-children="vertical">
         {mode === "partidas" ? (
+          sg && ssel === "__nubes" ? <CloudsView mirror={sg.mirror} onChange={loadSaves} /> :
           !sg ? <div>Buscando tus juegos…</div> : !scur ? <div>{sg.manifest ? "Ningún juego instalado con partidas conocidas." : "Instala Ludusavi para que GameFix sepa dónde guarda cada juego."}</div> : (
             <>
               <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
                 <div style={{ flex: 1, fontSize: 22, fontWeight: 700 }}>{scur.name}</div>
                 {scur.installed ? <DialogButton style={{ width: "auto", minWidth: 0, padding: "0 16px" }} onClick={() => Navigation.Navigate(`/library/app/${scur.appid}`)}>Ir al juego</DialogButton> : null}
               </div>
-              <SavesView key={scur.appid} appid={scur.appid} name={scur.name} installed={scur.installed} onChange={loadSaves} />
+              <SavesView key={scur.appid} appid={scur.appid} name={scur.name} installed={scur.installed} onChange={loadSaves}
+                dest={[sg.mirror ? sg.mirror.replace(/^~\//, "") : "", ...(sg.clouds ?? [])].filter(Boolean).join(" · ")} />
             </>
           )
         ) : err ? <div>Error: {err}</div> : !data ? <div>Buscando tus juegos…</div> : !cur ? <div>No hay recetas.</div> : (

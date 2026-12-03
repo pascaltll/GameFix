@@ -303,6 +303,11 @@ def backup(appid: str, reason: str = "manual", recipe_saves: list | None = None,
     paths.log("partidas: copia", appid, reason, "%d archivos" % len(c["files"]), bid)
     _prune(appid)
     _mirror(appid, os.path.join(d, bid + ".zip"), cfg)
+    try:  # nubes (rclone), en segundo plano: no frena la copia ni el cierre del juego
+        from . import clouds
+        clouds.upload_async(os.path.join(d, bid + ".zip"), str(appid))
+    except Exception as e:  # noqa: BLE001
+        paths.log("partidas: no se pudo pedir la subida a la nube", e)
     return {"ok": True, "id": bid, "files": len(c["files"]), "msg": "Copia hecha: %d archivo(s)" % len(c["files"])}
 
 

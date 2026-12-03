@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0
+- **Nubes para las copias de partidas (rclone)**: Google Drive, Dropbox y OneDrive (inicio de sesión en el navegador de Steam con `rclone authorize`; GameFix no ve la contraseña; Drive con permiso `drive.file`, solo los archivos que crea GameFix), WebDAV/Nextcloud, SFTP y carpeta de red SMB (formulario; contraseña ofuscada por rclone).
+  - Archivo de rclone propio (`~/.config/gamefix/rclone.conf`, permisos 600), sin tocar el del usuario; las contraseñas nunca van al registro.
+  - Cada copia nueva se sube sola (en segundo plano) a las nubes activadas, en `GameFix/partidas/<appid>/`.
+  - «Subir todas», «Traer copias» (tras reinstalar o desde otro equipo; no sobrescribe nada local), «Probar», activar/desactivar y «Quitar» (lo subido se queda en la nube). Solo `rclone copy`: nunca se borra nada.
+  - Pestaña Partidas: entrada «Nubes y copia externa» y, en cada juego, a dónde van sus copias.
+- Espejo en Nextcloud configurado (`~/Nextcloud/Emulation/save-backups/gamefix`) y visible en la página.
+- Probado con un servidor WebDAV real (rclone serve webdav) en las pruebas; Drive/Dropbox/OneDrive sin confirmar en el equipo.
+
 ## 0.5.0
 - **Partidas guardadas.** Los juegos antiguos no suelen tener Steam Cloud y, con Proton, la partida vive en `compatdata/<appid>`, que Steam borra al desinstalar (así se perdieron las de GTA III). GameFix ahora:
   - sabe dónde guarda cada juego con la base de datos de **Ludusavi** (si está instalado; se convierte una vez en un índice por id de Steam: 64 456 juegos en <1 s) o con el campo `saves` de una receta;

@@ -12,7 +12,7 @@ export interface SaveStatus {
   backups: Backup[]; up_to_date: boolean; manifest: boolean;
 }
 export interface SaveGame { appid: string; name: string; installed: boolean; backups: number; last: number }
-export interface SaveGames { games: SaveGame[]; manifest: boolean; auto: boolean; mirror: string; ok?: boolean; msg?: string }
+export interface SaveGames { games: SaveGame[]; manifest: boolean; auto: boolean; mirror: string; clouds?: string[]; ok?: boolean; msg?: string }
 
 export const partidas = callable<[string], SaveStatus>("partidas");
 export const partidasJuegos = callable<[], SaveGames>("partidas_juegos");
@@ -52,7 +52,7 @@ export function useSaves(appid: string) {
   return { st, load };
 }
 
-export const SavesView = ({ appid, name, installed, onChange }: { appid: string; name: string; installed: boolean; onChange?: () => void }) => {
+export const SavesView = ({ appid, name, installed, onChange, dest }: { appid: string; name: string; installed: boolean; onChange?: () => void; dest?: string }) => {
   const { st, load } = useSaves(appid);
   const [busy, setBusy] = useState(false);
   const reload = () => { load(); onChange?.(); };
@@ -94,6 +94,7 @@ export const SavesView = ({ appid, name, installed, onChange }: { appid: string;
         {st.known && installed ? <DialogButton style={{ width: "auto", minWidth: 170 }} disabled={busy || !st.files.length} onClick={copy}>{busy ? "Trabajando…" : "Hacer copia ahora"}</DialogButton> : null}
       </div>
 
+      {dest ? <div style={{ fontSize: 12, color: OK, margin: "-4px 0 12px 34px" }}>☁ Las copias también van a: {dest}</div> : null}
       {st.files.length ? (
         <div style={{ padding: "8px 12px", borderRadius: 6, background: "rgba(255,255,255,.045)", marginBottom: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.7, marginBottom: 4 }}>AHORA EN EL JUEGO</div>

@@ -22,7 +22,7 @@ if _home:
         if not os.environ.get(var, "").startswith(_home):
             os.environ[var] = os.path.join(_home, sub)
 
-from gamefix import __version__, engine, paths, saves, sources, steam  # noqa: E402
+from gamefix import __version__, clouds, engine, paths, saves, sources, steam  # noqa: E402
 
 
 def _row(r: dict) -> dict:
@@ -123,13 +123,13 @@ def _partidas_juegos() -> dict:
     games.sort(key=lambda g: (not g["installed"], -g["last"], g["name"].lower()))
     cfg = paths.load_config()
     return {"games": games, "manifest": bool(saves.manifest_path()), "auto": cfg.get("partidas_auto", True),
-            "mirror": cfg.get("partidas_espejo", "")}
+            "mirror": cfg.get("partidas_espejo", ""), "clouds": clouds.enabled()}
 
 
 def _save_call(fn, *a):
     try:
         return fn(*a)
-    except saves.SaveError as e:
+    except (saves.SaveError, clouds.CloudError) as e:
         return {"ok": False, "msg": str(e)}
     except Exception as e:  # noqa: BLE001
         paths.log("partidas: error inesperado", repr(e))
@@ -193,6 +193,38 @@ class Plugin:
             paths.set_config("partidas_auto", bool(on))
             return {"ok": True, "auto": bool(on)}
         return await asyncio.to_thread(_save_call, go)
+
+    # ---- nubes (rclone) ----
+    async def nubes(self) -> dict:
+        return await asyncio.to_thread(_save_call, clouds.info)
+
+    async def nube_crear(self, kind: str, name: str, fields: dict) -> dict:
+        paths.log("panel: crear nube", kind, name)  # sin los campos: llevan la contraseña
+        return await asyncio.to_thread(_save_call, clouds.create, kind, name, fields or {})
+
+    async def nube_probar(self, name: str) -> dict:
+        return await asyncio.to_thread(_save_call, clouds.test, name)
+
+    async def nube_quitar(self, name: str) -> dict:
+        return await asyncio.to_thread(_save_call, clouds.delete, name)
+
+    async def nube_activar(self, name: str, on: bool) -> dict:
+        return await asyncio.to_thread(_save_call, lambda: {"ok": True, "enabled": clouds.set_enabled(name, bool(on))})
+
+    async def nube_oauth(self, kind: str, name: str) -> dict:
+        return await asyncio.to_thread(_save_call, clouds.oauth_start, kind, name)
+
+    async def nube_oauth_estado(self, job: str) -> dict:
+        return clouds.oauth_status(job)
+
+    async def nube_oauth_cancelar(self, job: str) -> dict:
+        return clouds.oauth_cancel(job)
+
+    async def nube_subir_todo(self, name: str) -> dict:
+        return await asyncio.to_thread(_save_call, clouds.sync_up, name, os.path.join(paths.data_dir(), "partidas"))
+
+    async def nube_traer(self, name: str) -> dict:
+        return await asyncio.to_thread(_save_call, clouds.sync_down, name, os.path.join(paths.data_dir(), "partidas"))
 
     async def log(self, text: str) -> None:
         paths.log("panel:", str(text)[:300])
