@@ -19,7 +19,7 @@ Para retomar el proyecto en otra sesión. El detalle de cada versión está en `
 ## Decidido el 19-12-2026
 - **Forge fuera de los arreglos y mods por ahora** (hecho en 0.9.0). Solo Steam y accesos que no son de Steam.
 - **LibertyCity** como fuente de mods de GTA (hecho en 0.9.0, solo buscar y enlazar).
-- **Partidas: Forgeinator y el plugin trabajan juntos.** Contrato en `docs/contrato-partidas.md`: pasos 1 (ficha, Forgeinator 3.73/3.74) 2 (GameFix la lee, 0.10.0) y 3 (grupo «De Forgeinator» en Partidas, 0.11.0) hechos; falta el 4 (copia previa al actualizar un juego en Forgeinator).
+- **Partidas: Forgeinator y el plugin trabajan juntos.** Contrato en `docs/contrato-partidas.md`: pasos 1 (ficha, Forgeinator 3.73/3.74) 2 (GameFix la lee, 0.10.0) y 3 (grupo «De Forgeinator» en Partidas, 0.11.0) hechos; y 4 (Forgeinator copia antes de actualizar, 3.75) hechos: el contrato está completo en `dev`. Falta verlo en la Ally y una actualización real.
 
 ## Falta (en orden de prioridad propuesto)
 
