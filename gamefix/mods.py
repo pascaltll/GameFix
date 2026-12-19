@@ -3,6 +3,9 @@
 Fuentes (solo lectura de datos públicos, sin cuenta):
 - Nexus Mods: su API GraphQL v2 pública (nombre, resumen, descargas, apoyos, categoría).
 - GameBanana: su API v11 pública.
+- libertycity.net (solo GTA III, Vice City, San Andreas y V): su API JSON pública de búsqueda (`/agent/search`, sin clave,
+  pensada para programas). Sus descargas (`/go/`) las prohíbe su robots.txt y su instalador es solo de Windows: aquí
+  solo se busca y se enlaza a la página del mod.
 - ModDB: la primera página de /games/<juego>/mods (su robots.txt permite esas páginas; no se usa su buscador ni sus
   descargas, que robots.txt prohíbe).
 La descarga NO se automatiza: se abre la página del mod (Nexus exige su web o una cuenta Premium para descargar por
@@ -30,11 +33,13 @@ CACHE_TTL = 6 * 3600
 NEXUS_GQL = "https://api.nexusmods.com/v2/graphql"
 GB_API = "https://gamebanana.com/apiv11"
 MODDB = "https://www.moddb.com"
+LC = "https://es.libertycity.net"
 
 SOURCES = {
     "nexus": {"name": "Nexus Mods", "color": "#d98f40"},
     "gamebanana": {"name": "GameBanana", "color": "#f5c542"},
     "moddb": {"name": "ModDB", "color": "#e04b4b"},
+    "libertycity": {"name": "LibertyCity", "color": "#5fb878"},
 }
 
 # Qué clase de cambio es, para no tener que distinguir «parche» de «mod»: todo es una mejora del juego con su clase.
@@ -137,6 +142,46 @@ def nexus_mods(domain: str, count: int = 40) -> list:
                     "updated": _ts(m.get("updatedAt")), "category": cat, "image": m.get("thumbnailUrl") or "",
                     "kind": kind_of(m["name"], m.get("summary") or "", cat)})
     return out
+
+
+# ---------- LibertyCity (mods de GTA) ----------
+
+LC_GAMES = [("gta5", r"grand theft auto (v|5)\b"), ("sa", r"grand theft auto:? san andreas"),
+            ("vc", r"grand theft auto:? vice city"), ("gta3", r"grand theft auto (iii|3)\b")]
+
+
+def libertycity_game(name: str) -> str | None:
+    """Puro (probado): código del juego en libertycity.net (gta3, vc, sa, gta5), o None si no es de los suyos. Las
+    ediciones «Definitive» son otro juego y no se mezclan."""
+    n = clean_name(name).lower()
+    if "definitive" in n:
+        return None
+    for code, rx in LC_GAMES:
+        if re.search(rx, n):
+            return code
+    return None
+
+
+def parse_libertycity(d: dict) -> list:
+    """Puro (probado): la respuesta de /agent/search como lista de mods del formato común."""
+    if not d.get("ok"):
+        raise ModsError("LibertyCity: " + str(d.get("error") or d.get("message") or "respuesta no válida")[:120])
+    out = []
+    for m in d.get("results") or []:
+        if not m.get("page"):
+            continue
+        name = html.unescape(str(m.get("title") or ""))
+        summ = html.unescape(str(m.get("description") or ""))[:300]
+        out.append({"source": "libertycity", "id": str(m["id"]), "name": name, "summary": summ, "url": m["page"], "author": "",
+                    "version": "", "downloads": int(m.get("downloads") or 0), "likes": int(m.get("rating_votes") or 0),
+                    "updated": 0, "category": "", "image": m.get("image") or "", "size": m.get("size") or "",
+                    "rating": m.get("rating") or 0, "kind": kind_of(name, summ, "")})
+    return out
+
+
+def libertycity_mods(code: str, count: int = 25) -> list:
+    q = urllib.parse.urlencode({"game": code, "sort": "popular", "limit": min(count, 25)})
+    return parse_libertycity(json.loads(_get(LC + "/agent/search?" + q)))
 
 
 # ---------- GameBanana ----------
@@ -248,7 +293,7 @@ def resolve(appid: str, name: str, known: dict | None = None) -> dict:
     """ids del juego en cada web: los de la base de datos y, si faltan, averiguados por nombre."""
     ids = dict((db_entry(appid).get("fuentes") or {}))
     ids.update({k: v for k, v in (known or {}).items() if v})
-    finders = {"nexus": nexus_game, "gamebanana": gamebanana_game, "moddb": moddb_game}
+    finders = {"nexus": nexus_game, "gamebanana": gamebanana_game, "moddb": moddb_game, "libertycity": libertycity_game}
     q = clean_name(name)
     for k, fn in finders.items():
         if not ids.get(k):
@@ -279,15 +324,16 @@ def search(appid: str, name: str, refresh: bool = False) -> dict:
         pass
     ids = resolve(appid, name, prev)
     jobs = {"nexus": (nexus_mods, ids.get("nexus")), "gamebanana": (gamebanana_mods, ids.get("gamebanana")),
-            "moddb": (moddb_mods, ids.get("moddb"))}
+            "moddb": (moddb_mods, ids.get("moddb")), "libertycity": (libertycity_mods, ids.get("libertycity"))}
     page = {"nexus": "https://www.nexusmods.com/%s/mods/", "gamebanana": "https://gamebanana.com/games/%s",
-            "moddb": MODDB + "/games/%s/mods"}
+            "moddb": MODDB + "/games/%s/mods", "libertycity": LC + "/files/%s/"}
     items, st = [], {}
-    with concurrent.futures.ThreadPoolExecutor(3) as ex:
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
         fut = {k: ex.submit(fn, arg) for k, (fn, arg) in jobs.items() if arg}
         for k, (_fn, arg) in jobs.items():
             if not arg:
-                st[k] = {"ok": False, "count": 0, "msg": "No encontré el juego en esta web"}
+                if k != "libertycity":  # solo existe para GTA: en los demás juegos no se enseña
+                    st[k] = {"ok": False, "count": 0, "msg": "No encontré el juego en esta web"}
                 continue
             try:
                 got = fut[k].result(timeout=40)

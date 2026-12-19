@@ -1,4 +1,4 @@
-# GameFix · estado y plan (2026-12-04, versión 0.8.0)
+# GameFix · estado y plan (2026-12-04, versión 0.9.0; actualizado 2026-12-19)
 
 Para retomar el proyecto en otra sesión. El detalle de cada versión está en `CHANGELOG.md`.
 
@@ -15,6 +15,11 @@ Para retomar el proyecto en otra sesión. El detalle de cada versión está en `
 | Nubes por rclone: espejo Nextcloud, Google Drive, OneDrive | ✔ conectadas y subiendo |
 | Pestaña Mods: Nexus (GraphQL), GameBanana (API), ModDB (1.ª página) juntos, filtros | ✔ empaquetado (0.8.0); falta que el usuario lo vea instalado |
 | Base de datos aparte `../gamefix-db` (fichas por juego) | ✔ local, **sin publicar** |
+
+## Decidido el 19-12-2026
+- **Forge fuera de los arreglos y mods por ahora** (hecho en 0.9.0). Solo Steam y accesos que no son de Steam.
+- **LibertyCity** como fuente de mods de GTA (hecho en 0.9.0, solo buscar y enlazar).
+- **Partidas: Forgeinator y el plugin trabajan juntos.** Contrato en `docs/contrato-partidas.md` (pendiente de implementar, 4 pasos).
 
 ## Falta (en orden de prioridad propuesto)
 

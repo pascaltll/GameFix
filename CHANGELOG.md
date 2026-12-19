@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+- **LibertyCity** (es.libertycity.net) como cuarta fuente de mods, solo para GTA III, Vice City, San Andreas y V: usa su búsqueda pública para programas (`/agent/search`, sin clave) y enseña los más descargados con título, valoración y descargas. **No descarga nada**: su `robots.txt` prohíbe las rutas de descarga y su instalador es solo de Windows; «Ver» abre la página del mod. Algunas descripciones vienen en ruso. En los demás juegos esta fuente no aparece.
+- **Los juegos de Forgeinator quedan fuera de los arreglos y los mods** (el ensayo con Crash de PS4 con mods no salió bien): no salen en la lista de parches y la búsqueda de mods los rechaza. Se reconocen por su acceso (`Games/launcher/shortcuts/<id>.sh`). Los demás juegos de Steam y accesos que no son de Steam siguen igual.
+- Partidas: la lista marca con `forge` los accesos que son juegos de Forgeinator (para el contrato en `docs/contrato-partidas.md`: Forgeinator declara dónde están, GameFix copia y sincroniza).
+- Pruebas nuevas (`tests/test_libertycity_forge.py`, 49 en total). Consulta real a libertycity.net comprobada (GTA III, 8 mods). Sin confirmar: verlo en la pestaña Mods de la Ally con el plugin instalado.
+
 ## 0.8.0
 - **Pestaña Mods.** Por cada juego instalado: lo que sabe la base de datos de GameFix (probado y con receta, por probar, mejor evitar y por qué) y los mods de la comunidad de **Nexus Mods** (API GraphQL v2 pública), **GameBanana** (API v11) y **ModDB** (1.ª página de /games/<juego>/mods, permitida por su robots.txt) juntos en una lista. El mismo mod en varias webs sale una vez con «+ otra web». Filtros por web y por clase. Caché de 6 h por juego; «Actualizar» la renueva. GTA III: 100 mods en ~4 s.
 - **Sin distinguir «parche» de «mod»**: cada cosa tiene una clase (arreglo, gráficos, controles, interfaz, audio, idioma, contenido…), deducida de la categoría de la web o del nombre.

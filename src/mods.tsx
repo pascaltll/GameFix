@@ -26,6 +26,7 @@ const buscar = callable<[string, string, boolean], SearchRes>("mods_buscar");
 export const modsJuegos = callable<[], { games: ModGame[] }>("mods_juegos");
 
 export const SOURCE: Record<string, { name: string; color: string }> = {
+  libertycity: { name: "LibertyCity", color: "#5fb878" },
   nexus: { name: "Nexus", color: "#d98f40" }, gamebanana: { name: "GameBanana", color: "#f5c542" }, moddb: { name: "ModDB", color: "#e04b4b" },
 };
 export const KIND_TEXT: Record<string, string> = {

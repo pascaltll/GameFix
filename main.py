@@ -50,7 +50,10 @@ def _lista() -> dict:
     rs = engine.load_recipes()
     # 0.4.0: por juego (los que piden atención primero) y, dentro de cada juego, en orden de carga
     games = {}
+    forge = steam.forge_appids()  # 0.9.0: los juegos de Forgeinator quedan fuera de los arreglos
     for r in rs.values():
+        if str(r["appid"]) in forge:
+            continue
         games.setdefault(str(r["appid"]), []).append(r)
     order = {"modificado": 0, "sin_aplicar": 1, "ya_puesto": 2, "aplicado": 3, "no_instalado": 9}
     blocks = []
@@ -127,7 +130,8 @@ def _partidas_juegos() -> dict:
             nm = nm if nm and not str(nm).startswith("appid_") else (rec.get(a) or (idx.get(a) or {}).get("name") or a)
             games.append({"appid": a, "name": nm, "kind": "steam", "installed": True, "cloud": cloud, "known": known})
     for a, sc in shorts.items():
-        games.append({"appid": a, "name": sc.get("name") or a, "kind": "otro", "installed": True, "cloud": False, "known": None})
+        games.append({"appid": a, "name": sc.get("name") or a, "kind": "otro", "installed": True, "cloud": False, "known": None,
+                      "forge": steam.is_forge(sc)})
     seen = {g["appid"] for g in games}
     for a in with_backups - seen:
         bs = saves.list_backups(a)
@@ -259,6 +263,8 @@ class Plugin:
 
     async def mods_buscar(self, appid: str, name: str, refresh: bool = False) -> dict:
         def run():
+            if str(appid) in steam.forge_appids():
+                return {"ok": False, "msg": "Los juegos de Forgeinator no usan arreglos ni mods de GameFix por ahora."}
             try:
                 r = dict(mods.search(str(appid), name, bool(refresh)))
             except (OSError, ValueError, mods.ModsError) as e:

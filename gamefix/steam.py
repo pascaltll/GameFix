@@ -99,6 +99,19 @@ def game_running(game_dir: str) -> bool:
     return False
 
 
+FORGE_EXE = re.compile(r"/Games/launcher/shortcuts/[^/]+\.sh$")
+
+
+def is_forge(shortcut: dict) -> bool:
+    """Puro (probado): ¿este acceso de Steam es un juego de Forgeinator? Su acceso lanza `Games/launcher/shortcuts/<id>.sh`."""
+    return bool(FORGE_EXE.search((shortcut.get("exe") or "").strip('"')))
+
+
+def forge_appids(env=None) -> set:
+    """appid de los accesos que son juegos de Forgeinator."""
+    return {a for a, sc in shortcuts(env).items() if is_forge(sc)}
+
+
 def shortcuts(env=None) -> dict:
     """Juegos que no son de Steam (accesos de shortcuts.vdf del usuario más reciente): {appid: {name, exe, startdir}}."""
     import glob
