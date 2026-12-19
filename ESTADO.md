@@ -1,4 +1,4 @@
-# GameFix · estado y plan (2026-12-04, versión 0.11.0; actualizado 2026-12-19)
+# GameFix · estado y plan (2026-12-04, versión 0.11.2; actualizado 2026-12-20)
 
 Para retomar el proyecto en otra sesión. El detalle de cada versión está en `CHANGELOG.md`.
 
