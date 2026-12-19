@@ -16,12 +16,10 @@ Los **arreglos y mods** de GameFix no se aplican a juegos de Forge por ahora (0.
 Se añade (campo opcional, `v` sigue en 1 porque quien no lo conoce lo ignora):
 
 ```json
-"saves": {"base": "/ruta/a/la/carpeta/del/juego",
-          "paths": ["<base>/data/saves", "<base>/config/memcards"],
-          "portable": true}
+"saves": {"paths": ["saves", "memcards"], "portable": false}
 ```
 
-- `paths` usa el marcador `<base>`. Solo rutas de partidas (nada de cachés ni registros).
+- `paths`: rutas **relativas a la carpeta del juego** (sin tu usuario ni rutas absolutas, como pide la ficha). GameFix saca la carpeta base del `.toml` del juego (`install_dir`), como hoy. Solo rutas de partidas (nada de cachés ni registros).
 - `portable`: las partidas viven dentro de la carpeta del juego y el actualizador no las toca.
 - Si falta `saves`, GameFix usa lo de hoy: lee el `.toml` del juego (`install_dir` y `preserve`).
 
@@ -29,7 +27,7 @@ Se añade (campo opcional, `v` sigue en 1 porque quien no lo conoce lo ignora):
 `gamefix/saves.py::forgeinator_rules` lee el `.toml` de Forgeinator y saca la carpeta y las rutas `preserve` que parecen de partidas. El contrato lo sustituye por la ficha cuando exista, sin romper lo actual.
 
 ## Por hacer (en este orden)
-1. Forgeinator escribe `saves` en la ficha (pruebas primero).
+1. ✔ Forgeinator escribe `saves` en la ficha (3.73, en `dev`; hoy 5 de 30 juegos la declaran, el resto no tiene `preserve` ni modo portátil).
 2. GameFix lee `saves` de la ficha antes que el `.toml`.
 3. Los juegos de Forge salen en «Partidas» de Steam con «Copiar ahora», «Restaurar» y nube.
 4. Al instalar una versión nueva en Forgeinator: copia de las partidas antes de tocar nada (la hace GameFix si está; si no, Forgeinator no toca `saves`).
