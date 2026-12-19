@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.2
+- Lectores a prueba de datos mal formados: una ficha de Forgeinator corrupta (`paths`/`exclude` que no son listas, `saves` de otro tipo) ya no rompe la pantalla de partidas, y una respuesta rara de LibertyCity (resultados que no son objetos, `downloads` no numérico) ya no tumba la búsqueda de mods; solo da el error controlado.
+- Comprobado contra Forgeinator 3.77: ven exactamente las mismas partidas en los 21 juegos de la tabla.
+- Pruebas: 100.
+
 ## 0.11.1
 - **Caza de errores** (mismas causas que Forgeinator 3.76):
   - Un juego cuya carpeta tenga **corchetes o comodines** en el nombre (`Juego [USA]`) no encontraba **ninguna** partida (valía para todos los juegos, no solo los de Forge): las carpetas ahora se «escapan» antes de buscar.

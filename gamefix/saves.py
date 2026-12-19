@@ -244,6 +244,7 @@ NEVER = ["*.key", "*keys*.txt", "player-key.json", "ryunet_online*", "*.pem", "*
 def is_excluded(rel: str, extra=()) -> bool:
     """Puro (probado): ¿esta ruta (o alguna carpeta suya) cae en las exclusiones? Se compara cada trozo, sin mayúsculas."""
     import fnmatch
+    extra = extra if isinstance(extra, (list, tuple)) else []
     pats = [p.lower() for p in list(NEVER) + [x for x in extra if isinstance(x, str)]]
     return any(fnmatch.fnmatch(part.lower(), p) for part in str(rel).replace("\\", "/").split("/") for p in pats)
 
@@ -281,12 +282,14 @@ def forge_card(appid: str) -> dict | None:
 def ficha_rules(card: dict, base: str) -> tuple[list, list]:
     """Puro (probado): (patrones en nuestros marcadores, exclusiones) a partir del campo `saves`. La ficha es de otro programa:
     solo valen rutas que empiecen por <dir>, <prefix> o ~ y sin «..»; el prefijo, solo como <dir>/… o <dir>/../proton-prefix."""
+    if not isinstance(card, dict):
+        return [], []
     pfx = None
     mp = card.get("prefix")
     if isinstance(mp, str) and re.match(r"^<dir>(/\.\.)?/proton-prefix$", mp) and base:
         pfx = os.path.normpath(mp.replace("<dir>", base))
     out = []
-    for p in card.get("paths") or []:
+    for p in (card.get("paths") if isinstance(card.get("paths"), (list, tuple)) else []):
         if not isinstance(p, str) or ".." in p.split("/"):
             continue
         if p.startswith("<dir>/") and not too_broad(p[6:], 1):
@@ -295,7 +298,7 @@ def ficha_rules(card: dict, base: str) -> tuple[list, list]:
             out.append(p)
         elif p.startswith("<prefix>/") and pfx and not too_broad(p[9:], 1):
             out.append(glob.escape(pfx) + p[len("<prefix>"):])
-    ex = [x for x in (card.get("exclude") or []) if isinstance(x, str)]
+    ex = [x for x in (card.get("exclude") if isinstance(card.get("exclude"), (list, tuple)) else []) if isinstance(x, str)]
     return out, ex
 
 

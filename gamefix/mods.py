@@ -162,18 +162,27 @@ def libertycity_game(name: str) -> str | None:
     return None
 
 
+def _int(v) -> int:
+    try:
+        return int(v or 0)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
 def parse_libertycity(d: dict) -> list:
     """Puro (probado): la respuesta de /agent/search como lista de mods del formato común."""
+    if not isinstance(d, dict):
+        raise ModsError("LibertyCity: respuesta no válida")
     if not d.get("ok"):
         raise ModsError("LibertyCity: " + str(d.get("error") or d.get("message") or "respuesta no válida")[:120])
     out = []
-    for m in d.get("results") or []:
-        if not m.get("page"):
+    for m in d.get("results") if isinstance(d.get("results"), list) else []:
+        if not isinstance(m, dict) or not m.get("page") or m.get("id") is None:
             continue
         name = html.unescape(str(m.get("title") or ""))
         summ = html.unescape(str(m.get("description") or ""))[:300]
         out.append({"source": "libertycity", "id": str(m["id"]), "name": name, "summary": summ, "url": m["page"], "author": "",
-                    "version": "", "downloads": int(m.get("downloads") or 0), "likes": int(m.get("rating_votes") or 0),
+                    "version": "", "downloads": _int(m.get("downloads")), "likes": _int(m.get("rating_votes")),
                     "updated": 0, "category": "", "image": m.get("image") or "", "size": m.get("size") or "",
                     "rating": m.get("rating") or 0, "kind": kind_of(name, summ, "")})
     return out

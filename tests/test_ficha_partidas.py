@@ -4,7 +4,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from gamefix import saves, steam  # noqa: E402
+from gamefix import mods, saves, steam  # noqa: E402
 from test_engine import mundo  # noqa: E402,F401
 
 
@@ -149,3 +149,21 @@ def test_mas_secretos_nunca(n):
 def test_partidas_con_nombre_parecido_a_un_secreto_se_copian():
     for n in ("Secret of Mana.srm", "secret_of_evermore.sav", "Authentic.sav", "passwordless.sav"):
         assert not saves.is_excluded(n, []), n
+
+
+@pytest.mark.parametrize("c", [None, 5, "x", [], [[]], {"paths": 1.5}, {"paths": [None, 3, {"a": 1}]}, {"paths": ["<dir>/saves"], "exclude": 1.5},
+                               {"prefix": float("nan"), "paths": ["<prefix>/x"]}])
+def test_ficha_corrupta_no_rompe(tmp_path, c):
+    pats, ex = saves.ficha_rules(c, str(tmp_path))
+    assert isinstance(pats, list) and isinstance(ex, list)
+    assert saves.is_excluded("a/b", 5) is False
+
+
+@pytest.mark.parametrize("d", [None, [], [[]], "x", 5, {"ok": True, "results": 5}, {"ok": True, "results": [None, 3, [], {"page": "u"}]},
+                               {"ok": True, "results": [{"page": "u", "id": 1, "downloads": "mucho", "rating_votes": [1]}]}])
+def test_libertycity_respuesta_rara(d):
+    try:
+        out = mods.parse_libertycity(d)
+    except mods.ModsError:
+        return
+    assert isinstance(out, list) and all(m["downloads"] == 0 for m in out)
