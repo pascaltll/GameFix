@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+- **Partidas: grupo «De Forgeinator»** en la lista izquierda (tus 30 juegos de Forge, entre los de Steam y el resto de accesos). Cada uno dice de dónde sale su ubicación: «Forgeinator declara N sitio(s) de partidas y las conserva al actualizar; GameFix las copia. Claves, cachés y registros nunca se copian». Si Forgeinator aún no la declara, lo dice y deja elegir una carpeta. Con tus datos: 25 de 30 conocidos.
+- Copiar ahora, la copia al cerrar el juego, restaurar y la nube/espejo funcionan igual que en los demás juegos (la copia al cerrar ya cubría cualquier acceso). Probado el ciclo completo con un juego de Forge falso: copia (sin la clave ni la caché), pérdida de un archivo, restauración, y lo que no se copia tampoco se toca al restaurar. Antes de restaurar se guarda lo actual como otra copia.
+- El estado de un juego lleva `forge` y `declared` (cuántas rutas declara Forgeinator).
+- Pruebas: 59. Sin confirmar: verlo en la pantalla de la Ally con el plugin instalado, y la copia al cerrar un juego de Forge de verdad (hay que jugar uno con la ficha de Forgeinator 3.74).
+
 ## 0.10.0
 - **Las partidas de los juegos de Forgeinator se leen de su ficha compartida** (`~/.local/share/forgeinator/juegos.json`, campo `saves`, Forgeinator 3.74): rutas con marcadores `<dir>` (carpeta del juego), `<prefix>` (prefijo de Proton, dentro o junto a la carpeta) y `~`, y una lista `exclude`. Si la ficha no trae el campo, se sigue leyendo el `.toml` del juego como antes.
 - **Desconfianza con la ficha**: la escribe otro programa, así que solo valen rutas que empiecen por `<dir>/`, `<prefix>/` o `~/` y sin «..»; el prefijo solo como `<dir>/proton-prefix` o `<dir>/../proton-prefix`.

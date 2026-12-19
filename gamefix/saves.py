@@ -365,7 +365,7 @@ def collect(appid: str, recipe_saves: list | None = None, cfg: dict | None = Non
                 found.append((p, _to_marker(p, ph)))
     found.sort(key=lambda x: x[1])
     return {"source": src, "files": found, "game_dir": gd, "proton": bool(pfx), "known": bool(rs), "name": gname,
-            "shortcut": bool(sc)}
+            "shortcut": bool(sc), "forge": bool(sc) and steam.is_forge(sc), "declared": len(rs) if src == "forgeinator" else 0}
 
 
 def _to_marker(p: str, ph: dict) -> str:
@@ -519,7 +519,7 @@ def status(appid: str, recipe_saves: list | None = None, cfg: dict | None = None
     cur = _digest(c["files"]) if c["files"] else ""
     return {"appid": str(appid), "known": c["known"], "source": c["source"], "proton": c["proton"], "shortcut": c["shortcut"],
             "cloud_steam": (not c["shortcut"]) and has_steam_cloud(appid, cfg), "custom": custom_rules(appid, cfg),
-            "game_dir": c["game_dir"] or "",
+            "game_dir": c["game_dir"] or "", "forge": c["forge"], "declared": c["declared"],
             "files": [{"name": n, "size": os.path.getsize(p), "mtime": int(os.path.getmtime(p))} for p, n in c["files"]],
             "backups": bs, "up_to_date": bool(bs) and bs[0].get("digest") == cur and bool(cur),
             "manifest": bool(manifest_path(cfg))}

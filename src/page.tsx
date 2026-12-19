@@ -244,13 +244,13 @@ export const GameFixPage = () => {
                 ☁ Nubes y copia externa · {(sg.clouds?.length ?? 0) + (sg.mirror ? 1 : 0)} activa(s)
               </DialogButton>
             ) : null}
-            {(["steam", "otro"] as const).map((k) => {
+            {(["steam", "forge", "otro"] as const).map((k) => {
               const list = (sg?.games ?? []).filter((g) => (g.kind ?? "steam") === k);
               if (!list.length) return null;
               return (
                 <div key={k}>
                   <div style={{ fontSize: 11, fontWeight: 700, opacity: 0.6, margin: "10px 0 5px" }}>
-                    {k === "steam" ? `DE STEAM, SIN STEAM CLOUD (${list.length})` : `QUE NO SON DE STEAM (${list.length})`}
+                    {k === "steam" ? `DE STEAM, SIN STEAM CLOUD (${list.length})` : k === "forge" ? `DE FORGEINATOR (${list.length})` : `QUE NO SON DE STEAM (${list.length})`}
                   </div>
                   {list.map((g) => <SaveRow key={g.appid} g={g} selected={g.appid === scur?.appid} onPick={() => setSsel(g.appid)} />)}
                 </div>

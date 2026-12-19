@@ -133,6 +133,8 @@ def _partidas_juegos() -> dict:
         games.append({"appid": a, "name": sc.get("name") or a, "kind": "otro", "installed": True, "cloud": False,
                       "forge": steam.is_forge(sc),
                       "known": True if (steam.is_forge(sc) and saves.forge_card(a)) else None})
+        if games[-1]["forge"]:
+            games[-1]["kind"] = "forge"
     seen = {g["appid"] for g in games}
     for a in with_backups - seen:
         bs = saves.list_backups(a)
@@ -140,7 +142,7 @@ def _partidas_juegos() -> dict:
     for g in games:
         bs = saves.list_backups(g["appid"]) if g["appid"] in with_backups else []
         g["backups"], g["last"] = len(bs), (bs[0]["at"] if bs else 0)
-    games.sort(key=lambda g: (g["kind"] != "steam", not g["installed"], -g["last"], g["name"].lower()))
+    games.sort(key=lambda g: ({"steam": 0, "forge": 1}.get(g["kind"], 2), not g["installed"], -g["last"], g["name"].lower()))
     cfg = paths.load_config()
     return {"games": games, "manifest": bool(saves.manifest_path()), "auto": cfg.get("partidas_auto", True),
             "mirror": cfg.get("partidas_espejo", ""), "clouds": clouds.enabled()}

@@ -5,6 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from gamefix import saves, steam  # noqa: E402
+from test_engine import mundo  # noqa: E402,F401
 
 
 def test_expandir_marcadores(tmp_path):
@@ -87,3 +88,35 @@ def test_sin_ficha_sigue_el_toml(tmp_path, monkeypatch):
     (tmp_path / "Games" / "launcher" / "games" / "j.toml").write_text('id = "j"\ninstall_dir = "%s"\npreserve = ["saves/"]\n' % g, encoding="utf-8")
     r = saves.collect("4294967291")
     assert r["source"] == "forgeinator" and sorted(os.path.basename(p) for p, _m in r["files"]) == ["card1.mcd"]
+
+
+def test_el_estado_dice_que_es_de_forge_y_cuantas_rutas_declara(tmp_path, monkeypatch):
+    _mundo(tmp_path, monkeypatch, {"paths": ["<dir>/saves", "~/.config/X/saves", "<dir>/noexiste"], "exclude": []})
+    st = saves.status("4294967291")
+    assert st["forge"] is True and st["declared"] == 3 and st["source"] == "forgeinator" and st["known"]
+
+
+def test_un_juego_que_no_es_de_forge_no_lleva_la_marca(tmp_path, monkeypatch):
+    _mundo(tmp_path, monkeypatch, {"paths": ["<dir>/saves"]})
+    monkeypatch.setattr(steam, "shortcuts", lambda env=None: {"4294967291": {"name": "J", "exe": '"/usr/bin/otro"', "startdir": str(tmp_path / "juego")}})
+    st = saves.status("4294967291")
+    assert st["forge"] is False and st["declared"] == 0
+
+
+def test_copiar_perder_y_restaurar_un_juego_de_forge(tmp_path, monkeypatch, mundo):  # noqa: F811
+    g, home = _mundo(tmp_path, monkeypatch, {"paths": ["<dir>/saves", "~/.config/X/saves"], "exclude": ["cache"]})
+    r = saves.backup("4294967291", "manual")
+    assert r["ok"] and r["files"] == 2
+    import zipfile
+    with zipfile.ZipFile(os.path.join(saves.backups_dir("4294967291"), r["id"] + ".zip")) as z:
+        nombres = " ".join(z.namelist())
+        assert "ryunet_online.key" not in nombres and "cache" not in nombres.lower()
+        assert all(b"SECRETO" not in z.read(n) for n in z.namelist())
+    (g / "saves" / "card1.mcd").write_text("perdida")
+    (home / ".config" / "X" / "saves" / "s1.sav").unlink()
+    import time
+    time.sleep(1.1)
+    out = saves.restore("4294967291", r["id"])
+    assert out["ok"] and (g / "saves" / "card1.mcd").read_text() == "tarjeta"
+    assert (home / ".config" / "X" / "saves" / "s1.sav").read_text() == "s"
+    assert (g / "saves" / "ryunet_online.key").read_text() == "SECRETO"   # lo que no se copia, tampoco se toca

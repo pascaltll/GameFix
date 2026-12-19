@@ -10,9 +10,9 @@ export interface Backup { id: string; at: number; reason: string; reason_text: s
 export interface SaveStatus {
   ok?: boolean; msg?: string; appid: string; known: boolean; source: string; proton: boolean; files: SaveFile[];
   backups: Backup[]; up_to_date: boolean; manifest: boolean;
-  shortcut?: boolean; cloud_steam?: boolean; custom?: string[]; game_dir?: string;
+  shortcut?: boolean; cloud_steam?: boolean; custom?: string[]; game_dir?: string; forge?: boolean; declared?: number;
 }
-export interface SaveGame { appid: string; name: string; installed: boolean; backups: number; last: number; kind?: "steam" | "otro"; cloud?: boolean; known?: boolean | null }
+export interface SaveGame { appid: string; name: string; installed: boolean; backups: number; last: number; kind?: "steam" | "otro" | "forge"; cloud?: boolean; known?: boolean | null }
 export interface SaveGames { games: SaveGame[]; manifest: boolean; auto: boolean; mirror: string; clouds?: string[]; ok?: boolean; msg?: string }
 
 export const partidas = callable<[string], SaveStatus>("partidas");
@@ -102,7 +102,9 @@ export const SavesView = ({ appid, name, installed, onChange, dest }: { appid: s
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 700, color: sum?.color ?? OFF }}>{sum?.text ?? "No sé dónde guarda este juego sus partidas"}</div>
           <div style={{ fontSize: 12, opacity: 0.6 }}>
-            {st.known ? `Ubicación: ${SOURCE[st.source] ?? st.source}${st.proton ? " · dentro del prefijo de Proton (se borra al desinstalar)" : ""}` :
+            {st.forge && st.source === "forgeinator" && !st.custom?.length ? `Forgeinator declara ${st.declared ?? 0} sitio(s) de partidas y las conserva al actualizar; GameFix las copia. Claves, cachés y registros nunca se copian.` :
+              st.forge && !st.known ? "Forgeinator todavía no dice dónde guarda este juego (se sabrá con su próxima versión): puedes elegir su carpeta de partidas" :
+              st.known ? `Ubicación: ${SOURCE[st.source] ?? st.source}${st.proton ? " · dentro del prefijo de Proton (se borra al desinstalar)" : ""}` :
               "No sé dónde guarda este juego: elige su carpeta de partidas"}
           </div>
         </div>
