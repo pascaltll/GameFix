@@ -6,7 +6,7 @@
   - Rutas demasiado amplias de la ficha (`<dir>/*`, `~/`, `~/.config`, `~/.local/share`…) se rechazan.
   - Más secretos excluidos siempre (`credentials*`, `.env`, `cookies*`, `id_rsa*`…), sin tocar partidas de nombre parecido («Secret of Mana.srm»).
   - **LibertyCity**: «Vice City Stories» (PSP) se reconocía como Vice City y habría enseñado mods que no son suyos.
-- Pruebas: 84.
+- Pruebas: 83.
 
 ## 0.11.0
 - **Partidas: grupo «De Forgeinator»** en la lista izquierda (tus 30 juegos de Forge, entre los de Steam y el resto de accesos). Cada uno dice de dónde sale su ubicación: «Forgeinator declara N sitio(s) de partidas y las conserva al actualizar; GameFix las copia. Claves, cachés y registros nunca se copian». Si Forgeinator aún no la declara, lo dice y deja elegir una carpeta. Con tus datos: 25 de 30 conocidos.
