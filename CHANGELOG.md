@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.1
+- **Caza de errores** (mismas causas que Forgeinator 3.76):
+  - Un juego cuya carpeta tenga **corchetes o comodines** en el nombre (`Juego [USA]`) no encontraba **ninguna** partida (valía para todos los juegos, no solo los de Forge): las carpetas ahora se «escapan» antes de buscar.
+  - Rutas demasiado amplias de la ficha (`<dir>/*`, `~/`, `~/.config`, `~/.local/share`…) se rechazan.
+  - Más secretos excluidos siempre (`credentials*`, `.env`, `cookies*`, `id_rsa*`…), sin tocar partidas de nombre parecido («Secret of Mana.srm»).
+  - **LibertyCity**: «Vice City Stories» (PSP) se reconocía como Vice City y habría enseñado mods que no son suyos.
+- Pruebas: 84.
+
 ## 0.11.0
 - **Partidas: grupo «De Forgeinator»** en la lista izquierda (tus 30 juegos de Forge, entre los de Steam y el resto de accesos). Cada uno dice de dónde sale su ubicación: «Forgeinator declara N sitio(s) de partidas y las conserva al actualizar; GameFix las copia. Claves, cachés y registros nunca se copian». Si Forgeinator aún no la declara, lo dice y deja elegir una carpeta. Con tus datos: 25 de 30 conocidos.
 - Copiar ahora, la copia al cerrar el juego, restaurar y la nube/espejo funcionan igual que en los demás juegos (la copia al cerrar ya cubría cualquier acceso). Probado el ciclo completo con un juego de Forge falso: copia (sin la clave ni la caché), pérdida de un archivo, restauración, y lo que no se copia tampoco se toca al restaurar. Antes de restaurar se guarda lo actual como otra copia.

@@ -147,7 +147,7 @@ def nexus_mods(domain: str, count: int = 40) -> list:
 # ---------- LibertyCity (mods de GTA) ----------
 
 LC_GAMES = [("gta5", r"grand theft auto (v|5)\b"), ("sa", r"grand theft auto:? san andreas"),
-            ("vc", r"grand theft auto:? vice city"), ("gta3", r"grand theft auto (iii|3)\b")]
+            ("vc", r"grand theft auto:? vice city\b(?!\s+stories)"), ("gta3", r"grand theft auto (iii|3)\b")]
 
 
 def libertycity_game(name: str) -> str | None:

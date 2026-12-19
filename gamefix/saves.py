@@ -235,8 +235,10 @@ def forgeinator_rules(shortcut: dict) -> tuple[str, list]:
 # ---------- ficha de Forgeinator (contrato de partidas, docs/contrato-partidas.md) ----------
 
 # Nunca se copia ni se sube a una nube en los juegos de Forgeinator, lo diga o no su ficha (la escribe otro programa).
-NEVER = ["*.key", "*keys*.txt", "player-key.json", "ryunet_online*", "*.pem", "*token*", "cache", "shaders", "logs", "*.log",
-         "Partition*.img", "*.iso", "*.z64", "*.o2r"]
+NEVER = ["*.key", "*keys*.txt", "player-key.json", "ryunet_online*", "*.pem", "*.p12", "*.pfx", "*token*", "*oauth*",
+         "credentials*", "secrets*", "secret.*", "client_secret*", "*.secret", "*password*.txt", "*password*.json", ".env", ".env.*",
+         "auth*.json", "cookies*", "id_rsa*", "id_ed25519*",
+         "cache", "shaders", "logs", "*.log", "Partition*.img", "*.iso", "*.z64", "*.o2r"]   # («*secret*» a secas no: «Secret of Mana.srm» es una partida)
 
 
 def is_excluded(rel: str, extra=()) -> bool:
@@ -244,6 +246,17 @@ def is_excluded(rel: str, extra=()) -> bool:
     import fnmatch
     pats = [p.lower() for p in list(NEVER) + [x for x in extra if isinstance(x, str)]]
     return any(fnmatch.fnmatch(part.lower(), p) for part in str(rel).replace("\\", "/").split("/") for p in pats)
+
+
+def too_broad(rest: str, depth: int) -> bool:
+    """Puro (probado): ¿la ruta tras el marcador es tan amplia que copiaría media carpeta? Hacen falta `depth` trozos literales
+    al principio (sin comodines ni «.»): `<dir>/saves` vale; `<dir>/*`, `<dir>/.` o `~/.config` no."""
+    lit = 0
+    for x in [y for y in rest.split("/") if y]:
+        if x == "." or re.search(r"[*?\[]", x):
+            break
+        lit += 1
+    return lit < depth
 
 
 def ficha_path() -> str:
@@ -276,12 +289,12 @@ def ficha_rules(card: dict, base: str) -> tuple[list, list]:
     for p in card.get("paths") or []:
         if not isinstance(p, str) or ".." in p.split("/"):
             continue
-        if p.startswith("<dir>/"):
+        if p.startswith("<dir>/") and not too_broad(p[6:], 1):
             out.append("<base>" + p[len("<dir>"):])
-        elif p.startswith("~/"):
+        elif p.startswith("~/") and not too_broad(p[2:], 3 if p[2:].startswith(".local/") else 2):
             out.append(p)
-        elif p.startswith("<prefix>/") and pfx:
-            out.append(pfx + p[len("<prefix>"):])
+        elif p.startswith("<prefix>/") and pfx and not too_broad(p[9:], 1):
+            out.append(glob.escape(pfx) + p[len("<prefix>"):])
     ex = [x for x in (card.get("exclude") or []) if isinstance(x, str)]
     return out, ex
 
@@ -351,9 +364,9 @@ def collect(appid: str, recipe_saves: list | None = None, cfg: dict | None = Non
             continue
         if any(m in pat for m in re.findall(r"<[A-Za-z]+>", pat) if m not in ph):
             continue  # marcador que aquí no existe (p. ej. registro de Windows)
-        real = os.path.expanduser(pat)
+        real = (glob.escape(os.path.expanduser("~")) + pat[1:]) if pat.startswith("~/") else os.path.expanduser(pat)
         for k in sorted(ph, key=len, reverse=True):
-            real = real.replace(k, ph[k])
+            real = real.replace(k, glob.escape(ph[k]))   # un nombre como «Juego [USA]» no es un conjunto de letras
         for hit in glob.glob(real):
             items = [hit] if os.path.isfile(hit) else [os.path.join(dp, f) for dp, _d, fs in os.walk(hit) for f in fs]
             for p in items:

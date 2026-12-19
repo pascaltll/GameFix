@@ -120,3 +120,32 @@ def test_copiar_perder_y_restaurar_un_juego_de_forge(tmp_path, monkeypatch, mund
     assert out["ok"] and (g / "saves" / "card1.mcd").read_text() == "tarjeta"
     assert (home / ".config" / "X" / "saves" / "s1.sav").read_text() == "s"
     assert (g / "saves" / "ryunet_online.key").read_text() == "SECRETO"   # lo que no se copia, tampoco se toca
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("nombre", ["Juego [USA]", "Juego ñandú ✓", "a?b"])
+def test_carpeta_con_caracteres_de_comodin(tmp_path, monkeypatch, nombre):
+    g, home = _mundo(tmp_path, monkeypatch, {"paths": ["<dir>/saves"]})
+    nuevo = tmp_path / nombre
+    g.rename(nuevo)
+    (tmp_path / "Games" / "launcher" / "games" / "j.toml").write_text('id = "j"\ninstall_dir = "%s"\npreserve = []\n' % nuevo, encoding="utf-8")
+    r = saves.collect("4294967291")
+    assert sorted(os.path.basename(p) for p, _m in r["files"]) == ["card1.mcd"]
+
+
+@pytest.mark.parametrize("pat", ["<dir>/", "<dir>/*", "<dir>/.", "~/", "~/*", "~/.config", "~/.local/share", "~/.local/share/*", "~/Documentos", "<dir>", "~", "<prefix>/"])
+def test_rutas_amplias_de_la_ficha_se_rechazan(tmp_path, pat):
+    pats, _ = saves.ficha_rules({"paths": [pat, "<dir>/saves"], "prefix": "<dir>/proton-prefix"}, str(tmp_path))
+    assert pats == ["<base>/saves"]
+
+
+@pytest.mark.parametrize("n", ["credentials.json", "secret.txt", "password.txt", ".env", "auth.json", "cookies.sqlite", "id_rsa", "oauth_token"])
+def test_mas_secretos_nunca(n):
+    assert saves.is_excluded(n, []), n
+
+
+def test_partidas_con_nombre_parecido_a_un_secreto_se_copian():
+    for n in ("Secret of Mana.srm", "secret_of_evermore.sav", "Authentic.sav", "passwordless.sav"):
+        assert not saves.is_excluded(n, []), n

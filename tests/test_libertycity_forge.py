@@ -8,6 +8,9 @@ def test_codigo_de_juego_en_libertycity():
     assert mods.libertycity_game("Grand Theft Auto: San Andreas") == "sa"
     assert mods.libertycity_game("Grand Theft Auto V") == "gta5"
     assert mods.libertycity_game("Dead Space") is None
+    assert mods.libertycity_game("Grand Theft Auto: Vice City Stories") is None        # otro juego (PSP), sin mods en esa web
+    assert mods.libertycity_game("Grand Theft Auto Vice City Stories") is None
+    assert mods.libertycity_game("Grand Theft Auto Vice City") == "vc"
     assert mods.libertycity_game("Grand Theft Auto IV") is None
     assert mods.libertycity_game("Grand Theft Auto III – The Definitive Edition") is None
 
