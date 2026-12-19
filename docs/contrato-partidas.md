@@ -16,10 +16,14 @@ Los **arreglos y mods** de GameFix no se aplican a juegos de Forge por ahora (0.
 Se añade (campo opcional, `v` sigue en 1 porque quien no lo conoce lo ignora):
 
 ```json
-"saves": {"paths": ["saves", "memcards"], "portable": false}
+"saves": {"portable": false,
+          "paths": ["<dir>/saves", "~/.config/Juego/saves", "<prefix>/drive_c/users/steamuser/AppData/Local/Juego/saves"],
+          "prefix": "<dir>/../proton-prefix",
+          "exclude": ["*.key", "cache", "logs", "Partition*.img"]}
 ```
 
-- `paths`: rutas **relativas a la carpeta del juego** (sin tu usuario ni rutas absolutas, como pide la ficha). GameFix saca la carpeta base del `.toml` del juego (`install_dir`), como hoy. Solo rutas de partidas (nada de cachés ni registros).
+- `paths`: rutas con **marcadores**, sin rutas absolutas ni tu usuario: `<dir>` = carpeta del juego (`install_dir` de su `.toml`), `<prefix>` = prefijo de Proton (el campo `prefix` dice dónde está, dentro de `<dir>` o junto a él con `<dir>/../`), `~` = tu carpeta personal. Admiten `*` y `?`. Si una ruta no existe (p. ej. Quest 64 declara la de Proton y la nativa), se salta.
+- `exclude`: nombres o patrones que **nunca** se copian ni se suben a una nube (se compara cada trozo de la ruta, sin mayúsculas): claves y identidades en línea, cachés, registros, imágenes de contenido. **GameFix debe respetarlo siempre.**
 - `portable`: las partidas viven dentro de la carpeta del juego y el actualizador no las toca.
 - Si falta `saves`, GameFix usa lo de hoy: lee el `.toml` del juego (`install_dir` y `preserve`).
 
@@ -27,7 +31,7 @@ Se añade (campo opcional, `v` sigue en 1 porque quien no lo conoce lo ignora):
 `gamefix/saves.py::forgeinator_rules` lee el `.toml` de Forgeinator y saca la carpeta y las rutas `preserve` que parecen de partidas. El contrato lo sustituye por la ficha cuando exista, sin romper lo actual.
 
 ## Por hacer (en este orden)
-1. ✔ Forgeinator escribe `saves` en la ficha (3.73, en `dev`; hoy 5 de 30 juegos la declaran, el resto no tiene `preserve` ni modo portátil).
+1. ✔ Forgeinator escribe `saves` en la ficha (3.73 y 3.74, en `dev`): 25 de 30 juegos, con marcadores y exclusiones, a partir de su tabla de partidas conocidas (`forgeinator/docs/donde-guardan.md`).
 2. GameFix lee `saves` de la ficha antes que el `.toml`.
 3. Los juegos de Forge salen en «Partidas» de Steam con «Copiar ahora», «Restaurar» y nube.
 4. Al instalar una versión nueva en Forgeinator: copia de las partidas antes de tocar nada (la hace GameFix si está; si no, Forgeinator no toca `saves`).
