@@ -1,4 +1,4 @@
-# GameFix · estado y plan (2026-12-04, versión 0.9.0; actualizado 2026-12-19)
+# GameFix · estado y plan (2026-12-04, versión 0.10.0; actualizado 2026-12-19)
 
 Para retomar el proyecto en otra sesión. El detalle de cada versión está en `CHANGELOG.md`.
 
@@ -19,7 +19,7 @@ Para retomar el proyecto en otra sesión. El detalle de cada versión está en `
 ## Decidido el 19-12-2026
 - **Forge fuera de los arreglos y mods por ahora** (hecho en 0.9.0). Solo Steam y accesos que no son de Steam.
 - **LibertyCity** como fuente de mods de GTA (hecho en 0.9.0, solo buscar y enlazar).
-- **Partidas: Forgeinator y el plugin trabajan juntos.** Contrato en `docs/contrato-partidas.md` (pendiente de implementar, 4 pasos).
+- **Partidas: Forgeinator y el plugin trabajan juntos.** Contrato en `docs/contrato-partidas.md`: pasos 1 (ficha, Forgeinator 3.73/3.74) y 2 (GameFix la lee, 0.10.0) hechos; faltan el 3 (mostrar los juegos de Forge en «Partidas» de Steam, con copia, restaurar y nube) y el 4 (copia previa al actualizar).
 
 ## Falta (en orden de prioridad propuesto)
 

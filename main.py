@@ -130,8 +130,9 @@ def _partidas_juegos() -> dict:
             nm = nm if nm and not str(nm).startswith("appid_") else (rec.get(a) or (idx.get(a) or {}).get("name") or a)
             games.append({"appid": a, "name": nm, "kind": "steam", "installed": True, "cloud": cloud, "known": known})
     for a, sc in shorts.items():
-        games.append({"appid": a, "name": sc.get("name") or a, "kind": "otro", "installed": True, "cloud": False, "known": None,
-                      "forge": steam.is_forge(sc)})
+        games.append({"appid": a, "name": sc.get("name") or a, "kind": "otro", "installed": True, "cloud": False,
+                      "forge": steam.is_forge(sc),
+                      "known": True if (steam.is_forge(sc) and saves.forge_card(a)) else None})
     seen = {g["appid"] for g in games}
     for a in with_backups - seen:
         bs = saves.list_backups(a)

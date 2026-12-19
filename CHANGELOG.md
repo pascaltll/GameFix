@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0
+- **Las partidas de los juegos de Forgeinator se leen de su ficha compartida** (`~/.local/share/forgeinator/juegos.json`, campo `saves`, Forgeinator 3.74): rutas con marcadores `<dir>` (carpeta del juego), `<prefix>` (prefijo de Proton, dentro o junto a la carpeta) y `~`, y una lista `exclude`. Si la ficha no trae el campo, se sigue leyendo el `.toml` del juego como antes.
+- **Desconfianza con la ficha**: la escribe otro programa, así que solo valen rutas que empiecen por `<dir>/`, `<prefix>/` o `~/` y sin «..»; el prefijo solo como `<dir>/proton-prefix` o `<dir>/../proton-prefix`.
+- **Secretos fuera siempre**: en los juegos de Forgeinator nunca se copian ni se suben claves o identidades en línea (`ryunet_online*`, `player-key.json`, `*.key`, `*.pem`, `*token*`), cachés, registros, `Partition*.img`, ISO ni ROM, aunque la ficha no lo diga (probado).
+- La lista de Partidas marca esos juegos como conocidos (`known`) cuando la ficha los declara.
+- Con tus datos reales (ficha de prueba de Forgeinator 3.74): 20 de los 25 juegos declarados enseñan sus partidas (de 3 KB a 8 MB, GoW 1 es lo mayor) y no se colaron secretos. Los demás aún no tienen partidas (sin jugar o carpeta vacía). **Todavía no se copia nada de ellos desde la interfaz** (siguiente paso: mostrarlos en «Partidas»). Sin confirmar con el plugin instalado en la Ally.
+- Pruebas: `tests/test_ficha_partidas.py` (56 en total).
+
 ## 0.9.0
 - **LibertyCity** (es.libertycity.net) como cuarta fuente de mods, solo para GTA III, Vice City, San Andreas y V: usa su búsqueda pública para programas (`/agent/search`, sin clave) y enseña los más descargados con título, valoración y descargas. **No descarga nada**: su `robots.txt` prohíbe las rutas de descarga y su instalador es solo de Windows; «Ver» abre la página del mod. Algunas descripciones vienen en ruso. En los demás juegos esta fuente no aparece.
 - **Los juegos de Forgeinator quedan fuera de los arreglos y los mods** (el ensayo con Crash de PS4 con mods no salió bien): no salen en la lista de parches y la búsqueda de mods los rechaza. Se reconocen por su acceso (`Games/launcher/shortcuts/<id>.sh`). Los demás juegos de Steam y accesos que no son de Steam siguen igual.

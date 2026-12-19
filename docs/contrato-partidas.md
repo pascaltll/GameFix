@@ -32,6 +32,6 @@ Se añade (campo opcional, `v` sigue en 1 porque quien no lo conoce lo ignora):
 
 ## Por hacer (en este orden)
 1. ✔ Forgeinator escribe `saves` en la ficha (3.73 y 3.74, en `dev`): 25 de 30 juegos, con marcadores y exclusiones, a partir de su tabla de partidas conocidas (`forgeinator/docs/donde-guardan.md`).
-2. GameFix lee `saves` de la ficha antes que el `.toml`.
+2. ✔ GameFix lee `saves` de la ficha antes que el `.toml`, valida las rutas y aplica siempre una lista de secretos (0.10.0, en `dev`).
 3. Los juegos de Forge salen en «Partidas» de Steam con «Copiar ahora», «Restaurar» y nube.
 4. Al instalar una versión nueva en Forgeinator: copia de las partidas antes de tocar nada (la hace GameFix si está; si no, Forgeinator no toca `saves`).

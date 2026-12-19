@@ -232,6 +232,60 @@ def forgeinator_rules(shortcut: dict) -> tuple[str, list]:
     return base, ["<base>/" + i.rstrip("/") for i in items if SAVE_LIKE.search(i) and not NOT_SAVE.search(i) and ".." not in i]
 
 
+# ---------- ficha de Forgeinator (contrato de partidas, docs/contrato-partidas.md) ----------
+
+# Nunca se copia ni se sube a una nube en los juegos de Forgeinator, lo diga o no su ficha (la escribe otro programa).
+NEVER = ["*.key", "*keys*.txt", "player-key.json", "ryunet_online*", "*.pem", "*token*", "cache", "shaders", "logs", "*.log",
+         "Partition*.img", "*.iso", "*.z64", "*.o2r"]
+
+
+def is_excluded(rel: str, extra=()) -> bool:
+    """Puro (probado): ¿esta ruta (o alguna carpeta suya) cae en las exclusiones? Se compara cada trozo, sin mayúsculas."""
+    import fnmatch
+    pats = [p.lower() for p in list(NEVER) + [x for x in extra if isinstance(x, str)]]
+    return any(fnmatch.fnmatch(part.lower(), p) for part in str(rel).replace("\\", "/").split("/") for p in pats)
+
+
+def ficha_path() -> str:
+    return os.environ.get("HUB_JUEGOS") or os.path.expanduser("~/.local/share/forgeinator/juegos.json")
+
+
+def forge_card(appid: str) -> dict | None:
+    """El campo `saves` que Forgeinator declara para este acceso de Steam (su ficha compartida), o None."""
+    try:
+        with open(ficha_path(), encoding="utf-8") as fh:
+            games = json.load(fh).get("games") or []
+        want = int(appid) & 0xFFFFFFFF
+        for g in games:
+            if int(g.get("steam_appid", -1)) & 0xFFFFFFFF == want:
+                s = g.get("saves")
+                return s if isinstance(s, dict) and s.get("paths") else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+    return None
+
+
+def ficha_rules(card: dict, base: str) -> tuple[list, list]:
+    """Puro (probado): (patrones en nuestros marcadores, exclusiones) a partir del campo `saves`. La ficha es de otro programa:
+    solo valen rutas que empiecen por <dir>, <prefix> o ~ y sin «..»; el prefijo, solo como <dir>/… o <dir>/../proton-prefix."""
+    pfx = None
+    mp = card.get("prefix")
+    if isinstance(mp, str) and re.match(r"^<dir>(/\.\.)?/proton-prefix$", mp) and base:
+        pfx = os.path.normpath(mp.replace("<dir>", base))
+    out = []
+    for p in card.get("paths") or []:
+        if not isinstance(p, str) or ".." in p.split("/"):
+            continue
+        if p.startswith("<dir>/"):
+            out.append("<base>" + p[len("<dir>"):])
+        elif p.startswith("~/"):
+            out.append(p)
+        elif p.startswith("<prefix>/") and pfx:
+            out.append(pfx + p[len("<prefix>"):])
+    ex = [x for x in (card.get("exclude") or []) if isinstance(x, str)]
+    return out, ex
+
+
 def custom_rules(appid: str, cfg: dict | None = None) -> list:
     return list(((cfg or paths.load_config()).get("partidas_rutas") or {}).get(str(appid)) or [])
 
@@ -246,6 +300,11 @@ def rules(appid: str, recipe_saves: list | None = None, cfg: dict | None = None,
         return "receta", list(recipe_saves)
     if shortcut:
         _base, fr = forgeinator_rules(shortcut)
+        card = forge_card(appid) if _base or fr else None
+        if card:
+            fpats, _ex = ficha_rules(card, _base)
+            if fpats:
+                return "forgeinator", fpats
         if fr:
             return "forgeinator", fr
         g = by_name(shortcut.get("name", ""), cfg)
@@ -280,6 +339,10 @@ def collect(appid: str, recipe_saves: list | None = None, cfg: dict | None = Non
     pfx = prefix_dir(appid, gd if not sc else None)
     ph = placeholders(appid, gd, pfx)
     src, rs = rules(appid, recipe_saves, cfg, sc)
+    fex = []
+    if src == "forgeinator" and sc:
+        card = forge_card(appid)
+        fex = ficha_rules(card, forgeinator_rules(sc)[0])[1] if card else []
     want_os = "windows" if pfx else "linux"
     found, seen = [], set()
     for r in rs:
@@ -295,6 +358,8 @@ def collect(appid: str, recipe_saves: list | None = None, cfg: dict | None = Non
             items = [hit] if os.path.isfile(hit) else [os.path.join(dp, f) for dp, _d, fs in os.walk(hit) for f in fs]
             for p in items:
                 if p in seen or not os.path.isfile(p):
+                    continue
+                if src == "forgeinator" and is_excluded(os.path.basename(hit) + "/" + os.path.relpath(p, hit) if os.path.isdir(hit) else os.path.basename(p), fex):
                     continue
                 seen.add(p)
                 found.append((p, _to_marker(p, ph)))
