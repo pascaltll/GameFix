@@ -69,13 +69,16 @@ static void DLog(const char *fmt, ...) {
 }
 static void (WINAPI *r_Vp)(int, int, int, int) = 0;
 static void (WINAPI *r_Ortho)(double, double, double, double, double, double) = 0;
+static DWORD g_lastBox = 0; static int g_trace = 0; static int g_zoom2d = 0; static bool g_zoomed = false;
 static int g_vpSeen[24][4]; static int g_vpN = 0; static bool g_menuFit = true;
 static void WINAPI h_Vp(int x, int y, int w, int h) {
     int ox = x, oy = y, ow = w, oh = h;
+    if (g_trace >= 1 && g_trace < 90) { ++g_trace; DLog("T viewport(%d,%d,%d,%d)", x, y, w, h); }
     // El menú, el briefing y la lista de niveles dibujan dentro de un cuadro de 640x480 centrado en la pantalla (320,120)-(960,600):
     // se amplía ese cuadro a la altura de la pantalla (x1,5 en 1280x720), conservando el aspecto.
     if (g_menuFit && x >= 320 && y >= 120 && x + w <= 961 && y + h <= 601 && w > 0 && h > 0) {
         RECT rc; int sw = 1280, sh = 720; if (GetClipCursor(&rc) && rc.right > rc.left) { sw = rc.right; sh = rc.bottom; }
+        g_lastBox = GetTickCount(); if (g_trace == 0) g_trace = 1;
         float k = sh / 480.f, bx = (sw - 640 * k) / 2.f;
         int nx = (int)(bx + (x - 320) * k + 0.5f), ny = (int)((y - 120) * k + 0.5f);
         w = (int)(w * k + 0.5f); h = (int)(h * k + 0.5f); x = nx; y = ny;
@@ -83,11 +86,45 @@ static void WINAPI h_Vp(int x, int y, int w, int h) {
     bool seen = false; for (int i = 0; i < g_vpN; ++i) if (g_vpSeen[i][0] == ox && g_vpSeen[i][1] == oy && g_vpSeen[i][2] == ow && g_vpSeen[i][3] == oh) seen = true;
     if (!seen && g_vpN < 24) { g_vpSeen[g_vpN][0] = ox; g_vpSeen[g_vpN][1] = oy; g_vpSeen[g_vpN][2] = ow; g_vpSeen[g_vpN][3] = oh; ++g_vpN; DLog("glViewport nuevo (%d,%d,%d,%d) -> (%d,%d,%d,%d)", ox, oy, ow, oh, x, y, w, h); }
     r_Vp(x, y, w, h);
+    // Capa 2D (arte del menú): la matriz de proyección se fija una vez; la sustituimos mientras el menú está activo.
+    if (g_zoom2d && g_menuFit && ow >= 1000 && ox == 0 && oy == 0) {
+        bool menu = GetTickCount() - g_lastBox < 200;
+        if (menu != g_zoomed) {
+            HMODULE gl = GetModuleHandleA("opengl32.dll");
+            typedef void (WINAPI *FMode)(unsigned); typedef void (WINAPI *FId)(); typedef void (WINAPI *FGetI)(unsigned, int *);
+            FMode mm = (FMode)GetProcAddress(gl, "glMatrixMode"); FId id = (FId)GetProcAddress(gl, "glLoadIdentity"); FGetI gi = (FGetI)GetProcAddress(gl, "glGetIntegerv");
+            if (mm && id && gi && r_Ortho) {
+                int old = 0x1700; gi(0x0BA0, &old);
+                double k = g_zoom2d == 2 ? 1.0 : oh / 480.0; double cx = ow / 2.0, cy = oh / 2.0;
+                mm(0x1701); id();   // GL_PROJECTION
+                if (menu) r_Ortho(cx - cx / k, cx + cx / k, cy - cy / k, cy + cy / k, -1, 1); else r_Ortho(0, ow, 0, oh, -1, 1);
+                mm(old); g_zoomed = menu; DLog("zoom2d %s", menu ? "activo" : "restaurado");
+            }
+        }
+    }
 }
 static double g_or[6]; static int g_orN = 0;
 static void WINAPI h_Ortho(double l, double r, double b, double t, double n, double f) {
+    if (g_trace >= 1 && g_trace < 90) { ++g_trace; DLog("T ortho(%g,%g,%g,%g)", l, r, b, t); }
     if (l != g_or[0] || r != g_or[1] || b != g_or[2] || t != g_or[3]) { g_or[0] = l; g_or[1] = r; g_or[2] = b; g_or[3] = t; if (g_orN++ < 12) DLog("glOrtho(%g,%g,%g,%g,%g,%g)", l, r, b, t, n, f); }
+    // Capa 2D del menú (arte, textos del briefing): mismo aumento que la vista 3D, centrado en la pantalla.
+    if (g_menuFit && GetTickCount() - g_lastBox < 200 && l == 0 && b == 0 && r >= 640 && t >= 360 && r / t > 1.5) {
+        double k = t / 480.0, cx = r / 2, cy = t / 2;
+        l = cx - cx / k; r = cx + cx / k; b = cy - cy / k; t = cy + cy / k;
+    }
     r_Ortho(l, r, b, t, n, f);
+}
+static void (WINAPI *r_Draw)(int, int, unsigned, unsigned, const void *) = 0;
+static void (WINAPI *p_Zoom)(float, float) = 0; static int g_drawN = 0;
+static void WINAPI h_Draw(int w, int h, unsigned fmt, unsigned ty, const void *px) {
+    bool menu = g_menuFit && GetTickCount() - g_lastBox < 200;
+    if (g_drawN < 10) { ++g_drawN; DLog("glDrawPixels(%d,%d) menu=%d", w, h, (int)menu); }
+    if (menu) {
+        if (!p_Zoom) p_Zoom = (void (WINAPI *)(float, float))GetProcAddress(GetModuleHandleA("opengl32.dll"), "glPixelZoom");
+        RECT rc; int sh = 720; if (GetClipCursor(&rc) && rc.right > rc.left) sh = rc.bottom;
+        if (p_Zoom) { p_Zoom(sh / 480.f, sh / 480.f); r_Draw(w, h, fmt, ty, px); p_Zoom(1.f, 1.f); return; }
+    }
+    r_Draw(w, h, fmt, ty, px);
 }
 static POINT g_lastGet = {-99999, -99999};
 static BOOL WINAPI h_Get(LPPOINT pt) {
@@ -117,6 +154,7 @@ static void PatchModule(HMODULE m, const char *name) {
             void *nw = 0; void **keep = 0;
             if (gl) {
                 if (!strcmp(fn, "glViewport")) { nw = (void *)h_Vp; keep = (void **)&r_Vp; }
+                else if (!strcmp(fn, "glDrawPixels")) { nw = (void *)h_Draw; keep = (void **)&r_Draw; }
                 else if (!strcmp(fn, "glOrtho")) { nw = (void *)h_Ortho; keep = (void **)&r_Ortho; }
             } else if (!strcmp(fn, "GetCursorPos")) { nw = (void *)h_Get; keep = (void **)&r_Get; }
             else if (!strcmp(fn, "SetCursorPos")) { nw = (void *)h_Set; keep = (void **)&r_Set; }
@@ -161,6 +199,7 @@ static DWORD WINAPI Orders(LPVOID) {
         for (int i = 0; i < n; ++i) {
             int a = 0, b = 0;
             if (sscanf(buf[i], "mover %d %d", &a, &b) == 2) { SetCursorPos(a, b); DLog("orden mover %d,%d", a, b); }
+            else if (sscanf(buf[i], "rel %d %d", &a, &b) == 2) { for (int k = 0; k < 40; ++k) { Mouse(MOUSEEVENTF_MOVE, a / 40, b / 40); Sleep(10); } DLog("orden rel %d,%d", a, b); }
             else if (!strncmp(buf[i], "clic", 4)) { Mouse(MOUSEEVENTF_LEFTDOWN); Sleep(80); Mouse(MOUSEEVENTF_LEFTUP); DLog("orden clic"); }
             else if (sscanf(buf[i], "teclaex %d", &a) == 1) { Key((WORD)a, true, true); Sleep(60); Key((WORD)a, false, true); DLog("orden teclaex %d", a); }
             else if (sscanf(buf[i], "tecla %d", &a) == 1) { Key((WORD)a, true); Sleep(60); Key((WORD)a, false); DLog("orden tecla %d", a); }
@@ -240,6 +279,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
         g_dead = GetPrivateProfileIntA("PAD", "DeadzonePercent", 22, ini) / 100.f;
         g_debug = GetPrivateProfileIntA("PAD", "Debug", 0, ini) != 0;
         g_menuFit = GetPrivateProfileIntA("PAD", "MenuFit", 1, ini) != 0;
+        g_zoom2d = GetPrivateProfileIntA("PAD", "Zoom2D", 0, ini);
         if (g_debug || g_menuFit) CreateThread(0, 0, Probe, 0, 0, 0);
         if (g_debug) CreateThread(0, 0, Orders, 0, 0, 0);
         CreateThread(0, 0, Loop, 0, 0, 0);
