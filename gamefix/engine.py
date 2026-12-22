@@ -18,7 +18,7 @@ import hashlib
 import subprocess
 import zipfile
 
-from . import ini, paths, sources, steam
+from . import generadores, ini, paths, sources, steam
 
 
 class FixError(Exception):
@@ -38,8 +38,13 @@ def validate_recipe(r: dict) -> list:
     errs = ["falta «%s»" % k for k in REQUIRED if k not in r]
     if errs:
         return errs
-    if not (r.get("install") or r.get("ini") or r.get("launch_options") or r.get("patch")):
-        return ["la receta no hace nada (ni «install», ni «ini», ni «patch», ni «launch_options»)"]
+    if not (r.get("install") or r.get("ini") or r.get("launch_options") or r.get("patch") or r.get("generate")):
+        return ["la receta no hace nada (ni «install», ni «ini», ni «patch», ni «generate», ni «launch_options»)"]
+    for i, g_ in enumerate(r.get("generate") or []):
+        if not isinstance(g_, dict) or g_.get("type") not in generadores.GENERADORES:
+            errs.append("generate %d: generador desconocido" % (i + 1))
+        elif g_.get("as") is not None and (not str(g_["as"]) or "/" in str(g_["as"]) or "\\" in str(g_["as"]) or str(g_["as"]) in (".", "..")):
+            errs.append("generate %d: «as» debe ser un nombre de archivo" % (i + 1))
     if r.get("install") is not None and (not isinstance(r["install"], list) or not r["install"]):
         errs.append("«install» debe ser una lista con pasos")
     if r.get("install") and not isinstance(r.get("source"), dict):
@@ -352,6 +357,23 @@ def _write_at(path: str, off: int, data: bytes) -> None:
     os.replace(tmp, path)
 
 
+def _generated_plan(recipe: dict, gd: str, tmp: str) -> list:
+    """Fabrica en `tmp` los archivos de `generate` (arte del juego + dibujo propio, que no se publica) y los devuelve como
+    (origen, destino relativo al juego), igual que `build_plan`."""
+    out = []
+    for g_ in recipe.get("generate") or []:
+        d = os.path.join(tmp, "__generado__")
+        os.makedirs(d, exist_ok=True)
+        try:
+            p = generadores.generar(g_["type"], gd, d, str(g_.get("as") or ""))
+        except generadores.GeneradorError as e:
+            raise FixError(str(e))
+        to = _safe_rel(str(g_.get("to", ""))) if g_.get("to") else ""
+        name = os.path.basename(p)
+        out.append((p, _safe_rel((to + "/" + name) if to else name)))
+    return out
+
+
 def _apply_patches(recipe, gd, files, prev, bdir, report, dry_run):
     """Parches binarios: solo si en el desplazamiento están justo los bytes esperados (o ya los nuevos). Antes del primer
     cambio guarda el archivo original entero."""
@@ -503,6 +525,7 @@ def apply(recipe: dict, dry_run: bool = False, cfg: dict | None = None) -> dict:
         elif src["path"]:
             shutil.copy2(src["path"], os.path.join(tmp, os.path.basename(src["path"])))
         plan = build_plan(recipe, _src_root(recipe, tmp), gd) if recipe.get("install") else []
+        plan = plan + _generated_plan(recipe, gd, tmp)
         report = {"recipe": recipe["id"], "game_dir": gd, "dry_run": dry_run, "copied": [], "same": [], "backed_up": [],
                   "ini_changes": [], "ini_same": [], "patch_changes": [], "patch_same": [], "launch_options": recipe.get("launch_options") or ""}
         files = []
@@ -667,8 +690,16 @@ def already_present(recipe: dict, game_dir: str, cfg: dict | None = None) -> boo
     """¿Está ya todo el parche en el juego (archivos idénticos y valores de .ini)? (puesto a mano antes de GameFix)."""
     if not _patch_present(recipe, game_dir):
         return False
+    if recipe.get("generate"):
+        try:
+            with tempfile.TemporaryDirectory(prefix="gamefix-") as tmp:
+                if not all(os.path.isfile(os.path.join(game_dir, d)) and sources.sha256(os.path.join(game_dir, d)) == sources.sha256(s_)
+                           for s_, d in _generated_plan(recipe, game_dir, tmp)):
+                    return False
+        except (FixError, OSError):
+            return False
     if not recipe.get("install"):
-        return bool(recipe.get("ini") or recipe.get("patch")) and _ini_present(recipe, game_dir)
+        return bool(recipe.get("ini") or recipe.get("patch") or recipe.get("generate")) and _ini_present(recipe, game_dir)
     if not _ini_present(recipe, game_dir):
         return False
     src = _offline_source(recipe, cfg or paths.load_config())
@@ -721,7 +752,7 @@ def status(recipe: dict) -> dict:
            "category": recipe.get("category", ""), "compat": recipe.get("compat") or {"status": "sin_probar"},
            "report": load_reports().get(recipe["id"]) or {}, "relations": relations(recipe),
            "changes": {"install": len(recipe.get("install") or []), "ini": len(recipe.get("ini") or []), "patch": len(recipe.get("patch") or []),
-                       "launch": bool(recipe.get("launch_options"))}}
+                       "generate": len(recipe.get("generate") or []), "launch": bool(recipe.get("launch_options"))}}
     rec = load_state().get(recipe["id"])
     g, why = find(recipe)
     out["installed"] = bool(g)
