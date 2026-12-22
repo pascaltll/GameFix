@@ -14,6 +14,7 @@ import os
 import shutil
 import tempfile
 import time
+import subprocess
 import zipfile
 
 from . import ini, paths, sources, steam
@@ -47,6 +48,10 @@ def validate_recipe(r: dict) -> list:
             errs.append("paso %d sin «from»" % (i + 1))
             continue
         to = str(st.get("to", ""))
+        if st.get("as") is not None:
+            a = str(st["as"])
+            if not a or "/" in a or "\\" in a or a in (".", "..") or any(c in str(st["from"]) for c in "*?["):
+                errs.append("paso %d: «as» debe ser un nombre de archivo y solo vale con un «from» sin comodines" % (i + 1))
         if to.startswith("/") or ".." in to.replace("\\", "/").split("/"):
             errs.append("paso %d: destino fuera de la carpeta del juego" % (i + 1))
         base = os.path.basename(str(st["from"]).replace("\\", "/"))
@@ -54,6 +59,8 @@ def validate_recipe(r: dict) -> list:
             errs.append("paso %d: «to» es una CARPETA de destino, no el nombre del archivo (usa «.» para la raíz del juego): «%s» crearía una carpeta llamada «%s»" % (i + 1, to, base))
     if r.get("source") and r["source"].get("type") not in ("local", "github-release", "url"):
         errs.append("fuente desconocida")
+    if r.get("source", {}).get("only") is not None and not (isinstance(r["source"]["only"], list) and r["source"]["only"]):
+        errs.append("«source.only» debe ser una lista de archivos")
     if r.get("source", {}).get("type") == "url" and not (str(r["source"].get("url", "")).startswith("https://")
                                                          and len(str(r["source"].get("sha256", ""))) == 64):
         errs.append("fuente «url»: hace falta https y «sha256»")
@@ -190,6 +197,8 @@ def build_plan(recipe: dict, src_root: str, game_dir: str) -> list:
         if not hits and not st.get("optional"):
             raise FixError("El parche no trae «%s» (¿archivo distinto al esperado?)" % pat)
         for rel, sub in hits:
+            if st.get("as") and len(hits) == 1:
+                sub = str(st["as"])
             dst = _safe_rel((to + "/" + sub) if to else sub)
             plan.append((os.path.join(src_root, rel), dst))
     seen, out = set(), []
@@ -200,7 +209,49 @@ def build_plan(recipe: dict, src_root: str, game_dir: str) -> list:
     return out
 
 
-def _extract(zpath: str, dest: str):
+SEVENZ_MAGIC = b"7z\xbc\xaf\x27\x1c"
+SEVENZ_TOOLS = ("7z", "7zz", "7za", "7zr")
+
+
+def is_7z(path: str) -> bool:
+    try:
+        with open(path, "rb") as fh:
+            return fh.read(6) == SEVENZ_MAGIC
+    except OSError:
+        return False
+
+
+def is_archive(path: str) -> bool:
+    return zipfile.is_zipfile(path) or is_7z(path)
+
+
+def _extract_7z(path: str, dest: str, only=None):
+    """.7z con la herramienta del sistema (Python no sabe leerlo). Solo los archivos pedidos si se indican (los paquetes de
+    idiomas pesan cientos de MB). Después se comprueba que nada quedó fuera de la carpeta ni es un enlace."""
+    tool = next((shutil.which(t) for t in SEVENZ_TOOLS if shutil.which(t)), None)
+    cmd = None
+    if tool:
+        cmd = [tool, "x", "-y", "-bso0", "-bsp0", "-o" + dest, path] + [str(o) for o in (only or [])]
+    elif shutil.which("bsdtar"):
+        cmd = ["bsdtar", "-xf", path, "-C", dest] + [str(o) for o in (only or [])]
+    if not cmd:
+        raise FixError("Este parche viene en .7z y falta una herramienta para abrirlo (7z, 7zz, 7za o bsdtar)")
+    for o in only or []:
+        _safe_rel(str(o))
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    if r.returncode != 0:
+        raise FixError("No pude abrir el .7z: %s" % (r.stderr or r.stdout).strip()[-200:])
+    root = os.path.realpath(dest)
+    for d, dirs, files in os.walk(dest):
+        for n in dirs + files:
+            f = os.path.join(d, n)
+            if os.path.islink(f) or not os.path.realpath(f).startswith(root + os.sep):
+                raise FixError("El .7z trae un enlace o una ruta fuera de la carpeta: «%s»" % n)
+
+
+def _extract(zpath: str, dest: str, only=None):
+    if is_7z(zpath):
+        return _extract_7z(zpath, dest, only)
     with zipfile.ZipFile(zpath) as z:
         for m in z.infolist():
             name = _safe_rel(m.filename)
@@ -434,8 +485,8 @@ def apply(recipe: dict, dry_run: bool = False, cfg: dict | None = None) -> dict:
     prev_files = {f["path"]: f for f in prev.get("files", [])}
     bdir = os.path.join(paths.backups_dir(), recipe["id"])
     with tempfile.TemporaryDirectory(prefix="gamefix-") as tmp:
-        if src["path"] and zipfile.is_zipfile(src["path"]):
-            _extract(src["path"], tmp)
+        if src["path"] and is_archive(src["path"]):
+            _extract(src["path"], tmp, (recipe.get("source") or {}).get("only"))
         elif src["path"]:
             shutil.copy2(src["path"], os.path.join(tmp, os.path.basename(src["path"])))
         plan = build_plan(recipe, _src_root(recipe, tmp), gd) if recipe.get("install") else []
@@ -607,7 +658,7 @@ def already_present(recipe: dict, game_dir: str, cfg: dict | None = None) -> boo
     try:
         with tempfile.TemporaryDirectory(prefix="gamefix-") as tmp:
             if not zipfile.is_zipfile(src["path"]):
-                return False
+                return False  # los .7z (paquetes grandes) no se abren solo para ver el estado
             _extract(src["path"], tmp)
             plan = build_plan(recipe, _src_root(recipe, tmp), game_dir)
             return bool(plan) and all(os.path.isfile(os.path.join(game_dir, d))

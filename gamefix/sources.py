@@ -156,7 +156,8 @@ def resolve(source: dict, cfg: dict) -> dict:
     if kind == "local":
         p = find_local(source["file"], cfg.get("mods_dirs") or [])
         if not p:
-            raise SourceError("No encuentro «%s» en las carpetas de mods: %s" % (source["file"], ", ".join(cfg.get("mods_dirs") or [])))
+            raise SourceError("No encuentro «%s» en las carpetas de mods: %s%s" % (source["file"], ", ".join(cfg.get("mods_dirs") or []),
+                              (" · Descárgalo de %s" % source["help"]) if source.get("help") else ""))
         h = sha256(p)
         want = source.get("sha256")
         if want and want != h:

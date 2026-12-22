@@ -1,0 +1,41 @@
+{
+  "appid": 12140,
+  "game": "Max Payne",
+  "detect": [
+    "maxpayne.exe"
+  ],
+  "category": "contenido",
+  "links": [
+    "https://www.nexusmods.com/maxpayne/mods/24"
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Comprobado: el menú sale en español («Continuar partida», «Nuevo partida»). Sin confirmar: voces y textos en partida."
+  },
+  "id": "mp1-espanol",
+  "name": "Español (textos y voces)",
+  "description": "Pone Max Payne en español: menús, textos y también las voces (doblaje oficial). Ocupa unos 190 MB.",
+  "notes": "Localización oficial de 2001 reempaquetada para la versión de Steam (Vodka665, Nexus Mods). El archivo se descarga a mano de Nexus (necesita cuenta) y se deja en una carpeta de mods de GameFix (~/.local/share/gamefix/mods). Se copia como .ras a la carpeta del juego, donde el juego lo carga solo; el menú de arranque también sale traducido. Para volver al inglés: deshacer.",
+  "source": {
+    "type": "local",
+    "file": "MP1 - Spanish Localization-24-1-*.7z",
+    "sha256": "2d28278c613fde2b7902e84023749ae010ffe5810554be77e099b6b167f76b52",
+    "version": "1.0 (Nexus)",
+    "help": "https://www.nexusmods.com/maxpayne/mods/24?tab=files (archivo «MP1 - Spanish Localization»; hace falta cuenta de Nexus, descarga lenta gratuita)",
+    "only": [
+      "MP1_Full_es-ES.mpm"
+    ]
+  },
+  "install": [
+    {
+      "from": "MP1_Full_es-ES.mpm",
+      "as": "MP1_Full_es-ES.ras"
+    }
+  ],
+  "conflicts": [
+    "mp1-espanol-textos"
+  ]
+}
