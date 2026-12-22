@@ -1,0 +1,27 @@
+# Hitman: Codename 47 — cómo está hecho y qué aprendimos de los mods (2026-12-22)
+
+Notas para retomar. Análisis hecho **sin ejecutar** los binarios de los mods: `objdump` y `strings` en el contenedor distrobox `fedora` (tiene `mingw32-gcc`/`g++` i686: sirve para compilar un `.asi` de 32 bits; también `objdump` y `winedbg`; no vi Ghidra ni radare2).
+
+## Estructura del juego (Steam, 32 bits)
+- `Hitman.Exe` mide ~20 KB: es solo un lanzador. El motor está en `System.dll`, `EngineData.dll`, `Globals.dll`, `GSC.dll` (scripts del juego), `Locale.dll`, `Sound.dll` y los renderizadores `RenderD3D.dll` / `RenderOpenGL.dll` (se elige en `Hitman.ini`: `DrawDll`).
+- Textos de los menús: `Setup/locale.zip` → `resources.xml` (~220 KB, XML editable; «Start game», «Please select a profile»…).
+- Diseño/gráficos de pantallas: paquetes zip (`Intro.zip`, `OptionsScreen.zip`, `AllLevels/*.zip`) con `Pack.SPK`, `Pack.LGT`, `PackRepeat.*` y fuentes. **Formato de `Pack.SPK` sin investigar**; no sé en qué paquete está el menú principal.
+- Las teclas se guardan en `Hitman.cfg` (XML, códigos DirectInput): W=17, A=30, S=31, D=32, Shift=42, Z=44, X=45, E=18 (acción), Espacio=57, R=19, T=20, Q=16, B=48, M=50, F1=59, F2=60, G=34, F=33, H=35, V=47. El menú se maneja con teclado (Intro en «Start game», Tab/Intro en perfiles) y ratón.
+
+## Mod de pantalla ancha (Nexus 3, MikhailRock) — cómo funciona
+- `dsound.dll` = **Ultimate ASI Loader** (ThirteenAG): carga todo `scripts/*.asi`. Se ve en el proceso con `/proc/<pid>/maps`.
+- `scripts/h1w.asi` (165 KB, solo importa KERNEL32): lee `scripts/h47.ini` (`[MAIN] Width Height Letterbox`, `[MISC] Subtitles Draw_Distance`), espera a que se cargue el módulo de render (`RenderD3D` o `RenderOpenGL`) con un hilo, **busca patrones de bytes** (por ejemplo `0F 84 05 01 00 00 8B 42 19 3D 00 02 00 00 7D 0F`) y escribe en el código con `VirtualProtect`: pone NOPs y cambia constantes float (relación de aspecto 0.75 = 3/4, 1.0, el FOV…).
+- Conclusión: para modernizar la interfaz no hace falta el código fuente; se puede hacer un plugin `.asi` propio con la misma técnica (buscar patrón → parchear/enganchar). Compilar en `fedora` con `i686-w64-mingw32-g++ -shared`.
+- El mod pone `DrawDll RenderOpenGL.dll` en `Hitman.ini`. Con él el menú sale 4:3 centrado y pequeño (1280×720 de ventana).
+
+## Otros mods de Nexus
+- Controller Support (8): solo perfil de **Xpadder** (Windows) → no sirve; de él sacamos qué teclas usa el autor.
+- HitmanUnlocker (4): otro `dsound.dll`; choca con el cargador del mod de pantalla ancha, que ya trae `Draw_Distance`. Descartado.
+- Parche en español (13, 126 MB): trae `hitman.exe` de **127 MB**, `h1w.dll`, `system.dll`, etc. de otra compilación (`EngineData.dll` y `gsc.dll` cambian ~75 % de sus bytes, mismo tamaño). Es otra build completa; **no se mezcla** con la de pantalla ancha. Sin probar.
+
+## Lo que falta
+1. Pulsar «Ok» en la lista de niveles con el cursor del mando (el cursor del juego va a ciegas; el stick derecho como ratón salta por la sensibilidad: ~5190 px por unidad de stick·segundo en horizontal en un marco de 1280×720, ~3380 en vertical; los valores pequeños caen en la zona muerta). El teclado no acepta «Ok» en la lista de niveles.
+2. Comprobar en partida cada botón de `c47-mando`.
+3. Abrir los paquetes zip (formato `Pack.SPK`) y localizar el menú principal.
+4. Plugin `.asi` propio: navegación del menú con mando, escalado a 16:9 de menús y HUD.
+5. Decidir si se usa el parche en español (otra build).
