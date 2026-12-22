@@ -9,6 +9,7 @@ const aplicar = callable<[string, boolean], Res>("aplicar");
 const deshacer = callable<[string, boolean], Res>("deshacer");
 const lanzamiento = callable<[string, string], { ok: boolean; value?: string; appid?: number; error?: string }>("lanzamiento");
 export const blog = callable<[string], void>("log");
+export const controles = callable<[string, string], { ok: boolean; svg?: string; juego?: string; error?: string }>("controles");
 
 // Opciones de lanzamiento de un juego de Steam (las lee Steam; el backend no puede).
 interface AppsApi { RegisterForAppDetails(id: number, cb: (d: { strLaunchOptions?: string }) => void): { unregister(): void }; SetAppLaunchOptions(id: number, s: string): void }

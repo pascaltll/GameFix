@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0
+- **Ficha «Controles»**: el mando de Xbox con la acción de cada botón (LT, RT, LB, RB, A, B, X, Y, sticks, cruceta, View, Menú y los dos traseros). Botón «Controles» en la sección de GameFix de la página del juego; se abre a pantalla completa y se cierra con B. Los datos de cada juego son un JSON en `controles/<appid>.json` (textos en es/en); el primero es Hitman 2 (6850).
+- El dibujo lo genera `gamefix/mando.py` (solo biblioteca estándar) sobre el SVG «Xbox One» de thehoodieguy02 (CC0, `gamefix/MANDO-LICENCIA.txt`), con paleta sobria. `tools/mando.py` produce también PNG y el TGA con alfa que lee el mod dentro del juego.
+- Callable `controles(appid, lang)`.
+- Pruebas: 118 (datos válidos, SVG bien formado, textos escapados, todo dentro de pantalla). Sin confirmar a ojo en la Ally: la ficha dentro de Steam (hace falta `tools/instalar.sh`).
+
 ## 0.12.0
 - **Tarjeta de descarga**: mientras GameFix baja un mod o arreglo (GitHub o URL con hash), aparece un aviso discreto abajo a la derecha con el nombre, el porcentaje, la velocidad y el tiempo restante, y queda unos segundos al terminar («Descarga completa» o «Falló: …»). Es un componente global de Decky (`routerHook.addGlobalComponent`), idea tomada del servicio local de catálogo. Sin descargas no dibuja nada y consulta cada 2,5 s; con descargas, cada 1 s.
 - Nuevo `gamefix/progress.py` (registro en memoria, sin datos personales) y callable `descargas`.

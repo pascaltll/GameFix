@@ -1,0 +1,24 @@
+{
+  "appid": 6850,
+  "juego": "Hitman 2: Silent Assassin",
+  "titulo": {"es": "Controles", "en": "Controls"},
+  "subtitulo": {"es": "Hitman 2: Silent Assassin · con Hitman 2 Enhanced y Steam Input de GameFix",
+                "en": "Hitman 2: Silent Assassin · with Hitman 2 Enhanced and GameFix's Steam Input layout"},
+  "botones": {
+    "LT":     {"es": "Menú de armas", "en": "Weapon menu"},
+    "RT":     {"es": "Disparar", "en": "Fire weapon"},
+    "LB":     {"es": "Anterior (rueda)", "en": "Previous (wheel)"},
+    "RB":     {"es": "Siguiente (rueda)", "en": "Next (wheel)"},
+    "Y":      {"es": "Mapa", "en": "Map"},
+    "X":      {"es": "Recargar", "en": "Reload"},
+    "B":      {"es": "Agacharse", "en": "Crouch"},
+    "A":      {"es": "Acción / usar", "en": "Action / use"},
+    "LS":     {"es": "Mover · pulsar: correr", "en": "Move · click: run"},
+    "RS":     {"es": "Cámara · pulsar: inventario", "en": "Camera · click: inventory"},
+    "DPAD":   {"es": "Menús · ◀ ▶ inclinarse", "en": "Menus · ◀ ▶ lean"},
+    "VIEW":   {"es": "Briefing", "en": "Briefing"},
+    "MENU":   {"es": "Pausa", "en": "Pause"},
+    "BACKL":  {"es": "Ajustes del mod (F10)", "en": "Mod settings (F10)"},
+    "BACKR":  {"es": "Modo sigilo", "en": "Sneak"}
+  }
+}

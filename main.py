@@ -23,7 +23,7 @@ if _home:
         if not os.environ.get(var, "").startswith(_home):
             os.environ[var] = os.path.join(_home, sub)
 
-from gamefix import __version__, clouds, engine, mods, paths, progress, saves, sources, steam  # noqa: E402
+from gamefix import __version__, clouds, engine, mando, mods, paths, progress, saves, sources, steam  # noqa: E402
 
 
 def _row(r: dict) -> dict:
@@ -294,6 +294,23 @@ class Plugin:
 
     async def nube_traer(self, name: str) -> dict:
         return await asyncio.to_thread(_save_call, clouds.sync_down, name, os.path.join(paths.data_dir(), "partidas"))
+
+    async def controles(self, appid: str, lang: str = "es") -> dict:
+        """Dibujo del mando con las acciones de un juego (SVG), si hay datos en controles/<appid>.json."""
+        def _hacer() -> dict:
+            if not re.fullmatch(r"\d{1,10}", str(appid)):
+                return {"ok": False, "error": "appid no válido"}
+            f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "controles", f"{appid}.json")
+            if not os.path.isfile(f):
+                return {"ok": False, "error": "sin datos de controles"}
+            try:
+                d = mando.cargar(f)
+                lg = lang if lang in d.get("titulo", {}) else "es"
+                return {"ok": True, "svg": mando.svg(d, lg, "oscuro"), "juego": d.get("juego", "")}
+            except Exception as e:  # datos mal escritos: se anota, no se rompe el panel
+                paths.log("controles: error", appid, repr(e))
+                return {"ok": False, "error": "datos de controles ilegibles"}
+        return await asyncio.to_thread(_hacer)
 
     async def descargas(self) -> list:
         return progress.snapshot()

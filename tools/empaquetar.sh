@@ -18,7 +18,7 @@ mkdir -p out
 N="GameFix-$V"
 rm -f "out/$N.zip"
 TMP="$(mktemp -d)"; mkdir "$TMP/GameFix"
-cp -r plugin.json package.json main.py LICENSE README.md CHANGELOG.md gamefix recipes bin db "$TMP/GameFix/"
+cp -r plugin.json package.json main.py LICENSE README.md CHANGELOG.md gamefix recipes controles bin db "$TMP/GameFix/"
 mkdir "$TMP/GameFix/dist" && cp dist/index.js "$TMP/GameFix/dist/"
 find "$TMP" -name __pycache__ -prune -exec rm -rf {} +
 (cd "$TMP" && zip -qr "$OLDPWD/out/$N.zip" GameFix)

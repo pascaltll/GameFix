@@ -9,6 +9,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { FaSave, FaWrench } from "react-icons/fa";
 
+import { BotonControles, useControles } from "./controles";
 import { blog, lista, STATE_COLOR } from "./fixui";
 import { openGameFix } from "./page";
 import { saveSummary, useSaves } from "./saves";
@@ -41,8 +42,9 @@ const GameFixSection = ({ appid }: { appid: string }) => {
   const { fixes } = useFixes(appid);
   const { st } = useSaves(appid);
   const save = saveSummary(st);
+  const hasPad = useControles(appid);
   const hasFixes = !!fixes?.length;
-  if (!hasFixes && !save) return null;
+  if (!hasFixes && !save && !hasPad) return null;
   const list = fixes ?? [];
   const v = hasFixes ? verdict(list) : null;
   const ordered = [...list].sort((a, b) => (a.requires?.length ?? 0) - (b.requires?.length ?? 0));
@@ -72,6 +74,7 @@ const GameFixSection = ({ appid }: { appid: string }) => {
         {save ? <div style={{ fontSize: 12, color: save.color, opacity: hasFixes ? 0.85 : 1 }}>{save.text}</div> : null}
       </div>
       {hasFixes ? <DialogButton style={{ width: "auto", minWidth: 150 }} onClick={() => openGameFix(appid)}>Ver arreglos</DialogButton> : null}
+      {hasPad ? <BotonControles appid={appid} compact={hasFixes || !!save} /> : null}
       {save ? <DialogButton style={{ width: "auto", minWidth: hasFixes ? 0 : 150, padding: hasFixes ? "0 14px" : undefined }}
         onClick={() => openGameFix(appid, "partidas")}>{hasFixes ? <FaSave /> : "Partidas"}</DialogButton> : null}
     </Focusable>
