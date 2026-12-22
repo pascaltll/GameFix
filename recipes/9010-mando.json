@@ -1,0 +1,44 @@
+{
+  "id": "rtcw-mando",
+  "name": "Mando para RTCW (distribución de Steam Input)",
+  "game": "Return to Castle Wolfenstein",
+  "appid": 9010,
+  "detect": [
+    "WolfSP.exe"
+  ],
+  "category": "controles",
+  "description": "Distribución de Steam Input a medida: sticks para moverse y mirar, RT dispara, LT disparo alternativo, A saltar, B agacharse, X recargar, Y activar, LB/RB inclinarse, cruceta cambia de arma y patada, clic del stick izquierdo corre.",
+  "notes": "Funciona con la versión de GameFix (iortcw) y con la original. Escribe controller_xboxone.vdf y controller_xbox360.vdf en la carpeta de configuraciones de mando de Steam (config/<appid>) y marca «autosave» en su configset; guarda lo que hubiera antes y al deshacer lo devuelve. Steam la recoge al abrir el juego, sin reiniciar; si pide elegir entre «Cloud Layout» y «Local Layout», elige Local. Las teclas salen del archivo de configuración real del juego en este equipo.",
+  "steaminput": {
+    "titulo": "RTCW (GameFix)",
+    "botones": {
+      "LS_N": "W",
+      "LS_S": "S",
+      "LS_E": "D",
+      "LS_O": "A",
+      "RT": "RATON_IZQ",
+      "LT": "Z, Disparo alternativo",
+      "A": "SPACE, Saltar",
+      "B": "C, Agacharse",
+      "X": "R, Recargar",
+      "Y": "F, Activar",
+      "LB": "Q, Inclinarse izq.",
+      "RB": "E, Inclinarse der.",
+      "CRUZ_O": "RUEDA_ARRIBA, Arma anterior",
+      "CRUZ_E": "RUEDA_ABAJO, Arma siguiente",
+      "CRUZ_N": "G, Patada",
+      "CRUZ_S": "N, Cuaderno",
+      "LS_CLIC": "LEFT_SHIFT, Correr",
+      "RS_CLIC": "B, Zoom",
+      "VER": "TAB, Marcador",
+      "MENU": "ESCAPE, Menú"
+    }
+  },
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Teclas tomadas de wolfconfig.cfg del equipo. Sin probar en partida."
+  }
+}

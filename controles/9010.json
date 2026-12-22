@@ -1,0 +1,70 @@
+{
+  "appid": 9010,
+  "juego": "Return to Castle Wolfenstein",
+  "titulo": {
+    "es": "Controles",
+    "en": "Controls"
+  },
+  "subtitulo": {
+    "es": "RTCW · distribución de Steam Input de GameFix",
+    "en": "RTCW · distribución de Steam Input de GameFix"
+  },
+  "pie": {
+    "es": "Cruceta: ◀ arma anterior · ▶ siguiente · ▲ patada · ▼ cuaderno",
+    "en": "Cruceta: ◀ arma anterior · ▶ siguiente · ▲ patada · ▼ cuaderno"
+  },
+  "botones": {
+    "LT": {
+      "es": "Disparo alternativo",
+      "en": "Disparo alternativo"
+    },
+    "RT": {
+      "es": "Disparar",
+      "en": "Disparar"
+    },
+    "LB": {
+      "es": "Inclinarse izq.",
+      "en": "Inclinarse izq."
+    },
+    "RB": {
+      "es": "Inclinarse der.",
+      "en": "Inclinarse der."
+    },
+    "Y": {
+      "es": "Activar",
+      "en": "Activar"
+    },
+    "X": {
+      "es": "Recargar",
+      "en": "Recargar"
+    },
+    "B": {
+      "es": "Agacharse",
+      "en": "Agacharse"
+    },
+    "A": {
+      "es": "Saltar",
+      "en": "Saltar"
+    },
+    "LS": {
+      "es": "Mover · pulsar: correr",
+      "en": "Mover · pulsar: correr"
+    },
+    "RS": {
+      "es": "Mirar · pulsar: zoom",
+      "en": "Mirar · pulsar: zoom"
+    },
+    "DPAD": {
+      "es": "Armas · patada · cuaderno",
+      "en": "Armas · patada · cuaderno"
+    },
+    "VIEW": {
+      "es": "Marcador",
+      "en": "Marcador"
+    },
+    "MENU": {
+      "es": "Menú",
+      "en": "Menú"
+    }
+  }
+}

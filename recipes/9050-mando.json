@@ -1,0 +1,44 @@
+{
+  "id": "doom3-mando",
+  "name": "Mando para DOOM 3 (distribución de Steam Input)",
+  "game": "DOOM 3",
+  "appid": 9050,
+  "detect": [
+    "Doom3.exe"
+  ],
+  "category": "controles",
+  "description": "Distribución de Steam Input a medida: sticks para moverse y mirar, RT dispara, LT zoom, A saltar, B agacharse, X recargar, Y usar, LB linterna, RB siguiente arma, cruceta elige arma, Ver abre el PDA.",
+  "notes": "En este equipo el juego tiene «usar» en Intro y el salto también en el botón derecho del ratón; la distribución usa las teclas de su DoomConfig.cfg. Escribe controller_xboxone.vdf y controller_xbox360.vdf en la carpeta de configuraciones de mando de Steam (config/<appid>) y marca «autosave» en su configset; guarda lo que hubiera antes y al deshacer lo devuelve. Steam la recoge al abrir el juego, sin reiniciar; si pide elegir entre «Cloud Layout» y «Local Layout», elige Local. Las teclas salen del archivo de configuración real del juego en este equipo.",
+  "steaminput": {
+    "titulo": "DOOM 3 (GameFix)",
+    "botones": {
+      "LS_N": "W",
+      "LS_S": "S",
+      "LS_E": "D",
+      "LS_O": "A",
+      "RT": "RATON_IZQ",
+      "LT": "Z, Zoom",
+      "A": "SPACE, Saltar",
+      "B": "C, Agacharse",
+      "X": "R, Recargar",
+      "Y": "ENTER, Usar",
+      "LB": "F, Linterna",
+      "RB": "RUEDA_ARRIBA, Arma siguiente",
+      "CRUZ_N": "2, Pistola",
+      "CRUZ_E": "3, Escopeta",
+      "CRUZ_S": "4, Ametralladora",
+      "CRUZ_O": "1, Puños y linterna",
+      "LS_CLIC": "LEFT_SHIFT, Caminar",
+      "RS_CLIC": "RUEDA_ABAJO, Arma anterior",
+      "VER": "TAB, PDA",
+      "MENU": "ESCAPE, Menú"
+    }
+  },
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Teclas tomadas de DoomConfig.cfg del equipo. Steam cargó los archivos y el juego arrancó, pero sin confirmar a la vista que use esta distribución en partida (Steam llegó a mostrar «Official Layout: Keyboard (WASD) and Mouse» al arrancar)."
+  }
+}

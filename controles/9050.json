@@ -1,0 +1,70 @@
+{
+  "appid": 9050,
+  "juego": "DOOM 3",
+  "titulo": {
+    "es": "Controles",
+    "en": "Controls"
+  },
+  "subtitulo": {
+    "es": "DOOM 3 · distribución de Steam Input de GameFix",
+    "en": "DOOM 3 · distribución de Steam Input de GameFix"
+  },
+  "pie": {
+    "es": "Cruceta: ▲ pistola · ▶ escopeta · ▼ ametralladora · ◀ puños y linterna",
+    "en": "Cruceta: ▲ pistola · ▶ escopeta · ▼ ametralladora · ◀ puños y linterna"
+  },
+  "botones": {
+    "LT": {
+      "es": "Zoom",
+      "en": "Zoom"
+    },
+    "RT": {
+      "es": "Disparar",
+      "en": "Disparar"
+    },
+    "LB": {
+      "es": "Linterna",
+      "en": "Linterna"
+    },
+    "RB": {
+      "es": "Arma siguiente",
+      "en": "Arma siguiente"
+    },
+    "Y": {
+      "es": "Usar",
+      "en": "Usar"
+    },
+    "X": {
+      "es": "Recargar",
+      "en": "Recargar"
+    },
+    "B": {
+      "es": "Agacharse",
+      "en": "Agacharse"
+    },
+    "A": {
+      "es": "Saltar",
+      "en": "Saltar"
+    },
+    "LS": {
+      "es": "Mover · pulsar: caminar",
+      "en": "Mover · pulsar: caminar"
+    },
+    "RS": {
+      "es": "Mirar · pulsar: arma anterior",
+      "en": "Mirar · pulsar: arma anterior"
+    },
+    "DPAD": {
+      "es": "Tipo de arma ▲ ▶ ▼ ◀",
+      "en": "Tipo de arma ▲ ▶ ▼ ◀"
+    },
+    "VIEW": {
+      "es": "PDA",
+      "en": "PDA"
+    },
+    "MENU": {
+      "es": "Menú",
+      "en": "Menú"
+    }
+  }
+}
