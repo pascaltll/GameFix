@@ -1,0 +1,282 @@
+{
+  "id": "mp1-mando-moderno",
+  "name": "Mando moderno (apuntar y disparar como en un shooter actual)",
+  "game": "Max Payne",
+  "appid": 12140,
+  "detect": [
+    "maxpayne.exe"
+  ],
+  "category": "controles",
+  "requires": [
+    "mp1-widescreenfix"
+  ],
+  "description": "Max Payne 1 solo tiene asignados teclado y ratón: los botones de mando del pack (Button 1…16) no llegan a nada en partida. Este esquema manda teclado y ratón desde el mando: stick izquierdo mueve, stick derecho apunta (como eje de mando del juego), RT dispara, LT tiempo bala/esquiva, A salta, X recarga, Y usa/zoom, B analgésicos, LB/RB cambian de arma, D-pad: ◀ guardado rápido, ▶ carga rápida, ▲ objetivos, ▼ historia.",
+  "notes": "El juego trae auto-apuntado activado. Los nombres de acción salieron de los textos del propio juego; la tecla de LB/RB (corchetes) es la rueda del ratón del juego, sin confirmar si es arma anterior/siguiente o al revés. Zona muerta de los sticks (derecho 25 %, izquierdo 20 %). El stick derecho NO va como ratón (MouseAxis de Xidi): en la Ally la cámara giraba sin parar aunque hubiera zona muerta (comprobado: imagen quieta con eje de mando, cambio de ~18 a ~0,5 entre capturas). Va como eje de mando (RotX/RotY) y su sensibilidad es la «Joystick Sensitivity» del juego. Sin confirmar que el juego apunte con ese eje.",
+  "ini": [
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonA",
+      "value": "Keyboard(Space)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonB",
+      "value": "Keyboard(Q)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonX",
+      "value": "Keyboard(R)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonY",
+      "value": "Keyboard(E)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonLB",
+      "value": "Keyboard(LBracket)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonRB",
+      "value": "Keyboard(RBracket)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "TriggerLT",
+      "value": "MouseButton(Right)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "TriggerRT",
+      "value": "MouseButton(Left)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonBack",
+      "value": "Keyboard(Pause)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonStart",
+      "value": "Keyboard(Esc)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonLS",
+      "value": "Keyboard(C)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonRS",
+      "value": "Keyboard(E)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "DpadUp",
+      "value": "Keyboard(F2)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "DpadDown",
+      "value": "Keyboard(F1)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "DpadLeft",
+      "value": "Keyboard(F5)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "DpadRight",
+      "value": "Keyboard(F9)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "StickLeftX",
+      "value": "Split(Keyboard(D), Keyboard(A))"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "StickLeftY",
+      "value": "Split(Keyboard(S), Keyboard(W))"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "StickRightX",
+      "value": "Axis(RotX)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "StickRightY",
+      "value": "Axis(RotY)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonA",
+      "value": "Keyboard(Space)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonB",
+      "value": "Keyboard(Q)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonX",
+      "value": "Keyboard(R)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonY",
+      "value": "Keyboard(E)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonLB",
+      "value": "Keyboard(LBracket)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonRB",
+      "value": "Keyboard(RBracket)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "TriggerLT",
+      "value": "MouseButton(Right)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "TriggerRT",
+      "value": "MouseButton(Left)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonBack",
+      "value": "Keyboard(Pause)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonStart",
+      "value": "Keyboard(Esc)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonLS",
+      "value": "Keyboard(C)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonRS",
+      "value": "Keyboard(E)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "DpadUp",
+      "value": "Keyboard(F2)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "DpadDown",
+      "value": "Keyboard(F1)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "DpadLeft",
+      "value": "Keyboard(F5)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "DpadRight",
+      "value": "Keyboard(F9)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "StickLeftX",
+      "value": "Split(Keyboard(D), Keyboard(A))"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "StickLeftY",
+      "value": "Split(Keyboard(S), Keyboard(W))"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "StickRightX",
+      "value": "Axis(RotX)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "StickRightY",
+      "value": "Axis(RotY)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "Properties",
+      "key": "MouseSpeedScalingFactorPercent",
+      "value": "80"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "Properties",
+      "key": "DeadzonePercentStickRight",
+      "value": "25"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "Properties",
+      "key": "DeadzonePercentStickLeft",
+      "value": "20"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Probado en la Ally: arranca con Xidi, la cámara ya no deriva. Sin confirmar con el mando en la mano: apuntar con el stick, disparar, y el resto de botones."
+  }
+}
