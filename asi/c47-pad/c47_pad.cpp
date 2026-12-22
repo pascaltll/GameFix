@@ -137,6 +137,12 @@ static void WINAPI h_V2(float x, float y) { if (GetTickCount() - g_lastBox < 200
 static void WINAPI h_V3(float x, float y, float z) { if (GetTickCount() - g_lastBox < 200 && g_in2d && g_v3N < 40) { ++g_v3N; DLog("V3 %g,%g,%g", x, y, z); } r_V3(x, y, z); }
 static void WINAPI h_Sc(int x, int y, int w, int h) {
     if (g_menuFit && g_menuMode == 2 && x == 320 && y == 120 && w == 639 && h == 479) { RECT rc; if (GetClipCursor(&rc) && rc.right > rc.left) { x = 0; y = 0; w = rc.right; h = rc.bottom; } }
+    else if (g_menuFit && g_menuMode == 1 && x >= 320 && y >= 120 && x + w <= 961 && y + h <= 601 && w > 0 && h > 0) {   // mismo cambio que el viewport, para que glClear y el recorte coincidan
+        RECT rc; int sw = 1280, sh = 720; if (GetClipCursor(&rc) && rc.right > rc.left) { sw = rc.right; sh = rc.bottom; }
+        float k = sh / 480.f, bx = (sw - 640 * k) / 2.f;
+        int nx = (int)(bx + (x - 320) * k + 0.5f), ny = (int)((y - 120) * k + 0.5f);
+        w = (int)(w * k + 0.5f); h = (int)(h * k + 0.5f); x = nx; y = ny;
+    }
     if (GetTickCount() - g_lastBox < 200 && g_scN < 40) { ++g_scN; DLog("scissor %d,%d,%d,%d", x, y, w, h); } r_Sc(x, y, w, h); }
 static void WINAPI h_Fr(double l, double r, double b, double t, double n, double f) { if (g_frN < 40) { ++g_frN; DLog("frustum %g,%g,%g,%g n=%g f=%g", l, r, b, t, n, f); } r_Fr(l, r, b, t, n, f); }
 static void (WINAPI *r_Mu)(const float *) = 0; static void (WINAPI *r_GetI)(unsigned, int *) = 0; static int g_muN = 0;
