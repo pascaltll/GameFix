@@ -1,0 +1,70 @@
+{
+  "appid": 12140,
+  "juego": "Max Payne",
+  "titulo": {
+    "es": "Controles",
+    "en": "Controls"
+  },
+  "subtitulo": {
+    "es": "Max Payne · con el Widescreen Fix + mando (Xidi) de GameFix",
+    "en": "Max Payne · with GameFix's Widescreen Fix + gamepad (Xidi)"
+  },
+  "pie": {
+    "es": "▼ leer historia · en pausa, RB carga la partida rápida",
+    "en": "▼ read story · paused: RB quick-loads"
+  },
+  "botones": {
+    "LT": {
+      "es": "Esquiva (shootdodge)",
+      "en": "Shootdodge"
+    },
+    "RT": {
+      "es": "Disparar",
+      "en": "Shoot"
+    },
+    "LB": {
+      "es": "Tiempo bala",
+      "en": "Bullet time"
+    },
+    "RB": {
+      "es": "Guardado rápido",
+      "en": "Quick save"
+    },
+    "Y": {
+      "es": "Usar",
+      "en": "Use"
+    },
+    "X": {
+      "es": "Recargar",
+      "en": "Reload"
+    },
+    "B": {
+      "es": "Analgésicos",
+      "en": "Painkillers"
+    },
+    "A": {
+      "es": "Saltar",
+      "en": "Jump"
+    },
+    "LS": {
+      "es": "Mover · pulsar: agacharse",
+      "en": "Move · click: crouch"
+    },
+    "RS": {
+      "es": "Apuntar · pulsar: zoom",
+      "en": "Aim · click: zoom"
+    },
+    "DPAD": {
+      "es": "Armas ◀ ▶ · ▲ objetivos",
+      "en": "Weapons ◀ ▶ · ▲ objectives"
+    },
+    "VIEW": {
+      "es": "Pausa",
+      "en": "Pause"
+    },
+    "MENU": {
+      "es": "Menú principal",
+      "en": "Main menu"
+    }
+  }
+}

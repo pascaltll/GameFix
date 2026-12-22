@@ -1,0 +1,64 @@
+{
+  "id": "mp1-widescreenfix",
+  "name": "Widescreen Fix + mando (Xidi) + audio OpenAL",
+  "game": "Max Payne",
+  "appid": 12140,
+  "detect": [
+    "maxpayne.exe"
+  ],
+  "description": "Pantalla ancha 16:9 sin estirar (HUD y menús), FOV ajustable, bordes de cinemáticas, soporte de mando con esquema de consola (Xidi: gatillos, stick derecho para apuntar, Start para el menú) y audio por OpenAL (DSOAL). Trae Ultimate ASI Loader, que carga los demás mods de scripts/. ThirteenAG (MIT).",
+  "notes": "Mismo pack que el de Max Payne 2 (ThirteenAG, MIT), para el primer juego. Proton ignora los DLL de la carpeta del juego si no se le dice: GameFix pone WINEDLLOVERRIDES y lo quita al deshacer. «-nodialog» salta el diálogo de configuración del juego (sin confirmar que este juego lo admita). El esquema de mando está en scripts/ControlScheme.png. «WriteSettingsToFile=1» hace que el juego guarde sus ajustes en un settings.ini editable en vez del registro. No se copia MSVCP60.dll del pack: el juego ya trae su MSVCP60.DLL.",
+  "links": [
+    "https://github.com/ThirteenAG/WidescreenFixesPack/releases/tag/mp1"
+  ],
+  "source": {
+    "type": "github-release",
+    "repo": "ThirteenAG/WidescreenFixesPack",
+    "tag": "mp1",
+    "asset": "MaxPayne.WidescreenFix.zip"
+  },
+  "install": [
+    {
+      "from": "dinput.dll"
+    },
+    {
+      "from": "dinputHooked.dll"
+    },
+    {
+      "from": "dsound.dll"
+    },
+    {
+      "from": "dsoal-aldrv.dll"
+    },
+    {
+      "from": "alsoft.ini"
+    },
+    {
+      "from": "Xidi.32.dll"
+    },
+    {
+      "from": "Xidi.ini"
+    },
+    {
+      "from": "scripts/**",
+      "to": "scripts"
+    }
+  ],
+  "launch_options": "WINEDLLOVERRIDES=\"dinput=n,b;dsound=n,b\" %command% -nodialog",
+  "category": "graficos",
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Sin probar todavía."
+  },
+  "ini": [
+    {
+      "file": "scripts/MaxPayne.WidescreenFix.ini",
+      "section": "MISC",
+      "key": "WriteSettingsToFile",
+      "value": "1"
+    }
+  ]
+}

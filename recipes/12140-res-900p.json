@@ -1,0 +1,40 @@
+{
+  "appid": 12140,
+  "game": "Max Payne",
+  "detect": [
+    "maxpayne.exe"
+  ],
+  "requires": [
+    "mp1-widescreenfix"
+  ],
+  "category": "rendimiento",
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Sin probar todavía."
+  },
+  "id": "mp1-res-900p",
+  "name": "Resolución 1600×900",
+  "description": "Pone la resolución de Max Payne en 1600x900 (lo lee de su settings.ini). Gamescope la escala a la pantalla. Cierra el juego para aplicarla.",
+  "notes": "Necesita el Widescreen Fix de GameFix (activa WriteSettingsToFile) y haber arrancado el juego una vez. El diálogo de arranque del juego puede mostrar otra resolución en su lista: sin confirmar. Solo una resolución a la vez.",
+  "ini": [
+    {
+      "file": "@wine/Documents/Max Payne Savegames/settings.ini",
+      "section": "Video Settings",
+      "key": "Display Width",
+      "value": "1600"
+    },
+    {
+      "file": "@wine/Documents/Max Payne Savegames/settings.ini",
+      "section": "Video Settings",
+      "key": "Display Height",
+      "value": "900"
+    }
+  ],
+  "conflicts": [
+    "mp1-res-1080p",
+    "mp1-res-720p"
+  ]
+}
