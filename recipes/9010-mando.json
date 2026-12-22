@@ -8,7 +8,7 @@
   ],
   "category": "controles",
   "description": "Distribución de Steam Input a medida: sticks para moverse y mirar, RT dispara, LT disparo alternativo, A saltar, B agacharse, X recargar, Y activar, LB/RB inclinarse, cruceta cambia de arma y patada, clic del stick izquierdo corre.",
-  "notes": "Funciona con la versión de GameFix (iortcw) y con la original. Escribe controller_xboxone.vdf y controller_xbox360.vdf en la carpeta de configuraciones de mando de Steam (config/<appid>) y marca «autosave» en su configset; guarda lo que hubiera antes y al deshacer lo devuelve. Steam la recoge al abrir el juego, sin reiniciar; si pide elegir entre «Cloud Layout» y «Local Layout», elige Local. Las teclas salen del archivo de configuración real del juego en este equipo.",
+  "notes": "Funciona con la versión de GameFix (iortcw) y con la original. Escribe controller_xboxone.vdf y controller_xbox360.vdf en la carpeta de configuraciones de mando de Steam (config/<appid>) y marca «autosave» en su configset; guarda lo que hubiera antes y al deshacer lo devuelve. Steam la recoge al abrir el juego, sin reiniciar; si pide elegir entre «Cloud Layout» y «Local Layout», elige Local. Las teclas salen del archivo de configuración real del juego en este equipo. Requiere la receta rtcw-iortcw y su opción de lanzamiento puesta en Steam: con el WolfSP.exe original el juego no arranca en este equipo (error «could not load OpenGL subsystem»).",
   "steaminput": {
     "titulo": "RTCW (GameFix)",
     "botones": {
@@ -39,6 +39,7 @@
     "tested": "2026-12-22",
     "device": "ROG Ally (Bazzite)",
     "game_version": "Steam",
-    "notes": "Teclas tomadas de wolfconfig.cfg del equipo. Sin probar en partida."
-  }
+    "notes": "Teclas tomadas de wolfconfig.cfg del equipo. Sin comprobar en partida: el WolfSP.exe original no arranca (error de OpenGL) y la opción de lanzamiento de iortcw hay que ponerla a mano en Steam."
+  },
+  "requires": []
 }
