@@ -1,0 +1,47 @@
+{
+  "id": "c47-mando",
+  "name": "Mando para Hitman: Codename 47 (distribución de Steam Input)",
+  "game": "Hitman: Codename 47",
+  "appid": 6900,
+  "detect": [
+    "Hitman.Exe"
+  ],
+  "category": "controles",
+  "requires": [
+    "c47-widescreen"
+  ],
+  "description": "Distribución de Steam Input a medida para el esquema WASD del mod de pantalla ancha: stick izquierdo mueve, derecho gira, RT dispara, LB botón derecho del ratón (menú contextual), A acción, X recargar, Y manos vacías, LT correr, cruceta arriba/abajo cambia de objeto (rueda), izquierda/derecha se inclina.",
+  "notes": "Las teclas salen del Hitman.cfg del mod de pantalla ancha (códigos de teclado DirectInput) y del perfil de Xpadder del mod «Controller Support» de JoylessJoker15; el esquema es nuestro. Escribe controller_xboxone.vdf y controller_xbox360.vdf en la carpeta de configuraciones de mando de Steam (config/<appid>) y marca «autosave» en su configset; guarda lo que hubiera antes y al deshacer lo devuelve. Steam la recoge al abrir el juego, sin reiniciar; si pide elegir entre «Cloud Layout» y «Local Layout», elige Local.",
+  "steaminput": {
+    "titulo": "Hitman Codename 47 (GameFix)",
+    "botones": {
+      "LS_N": "W",
+      "LS_S": "S",
+      "LS_E": "D",
+      "LS_O": "A",
+      "RT": "RATON_IZQ",
+      "LB": "RATON_DER",
+      "LT": "LEFT_SHIFT, Correr",
+      "A": "E, Acción",
+      "B": "SPACE, Agacharse",
+      "X": "R, Recargar",
+      "Y": "Q, Manos vacías",
+      "RB": "T, Modo de disparo",
+      "CRUZ_N": "RUEDA_ARRIBA, Objeto anterior",
+      "CRUZ_S": "RUEDA_ABAJO, Objeto siguiente",
+      "CRUZ_O": "Z, Inclinarse izq.",
+      "CRUZ_E": "X, Inclinarse der.",
+      "LS_CLIC": "B, Prismáticos",
+      "RS_CLIC": "M, Mapa",
+      "VER": "F1, Portátil",
+      "MENU": "ESCAPE, Menú"
+    }
+  },
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Teclas deducidas del Hitman.cfg del mod; sin comprobar en partida."
+  }
+}

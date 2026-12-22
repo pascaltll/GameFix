@@ -1,0 +1,45 @@
+{
+  "id": "c47-widescreen",
+  "name": "Pantalla ancha 16:9 + OpenGL + teclas WASD",
+  "game": "Hitman: Codename 47",
+  "appid": 6900,
+  "detect": [
+    "Hitman.Exe"
+  ],
+  "category": "graficos",
+  "description": "Arreglo de pantalla ancha de MikhailRock (Nexus): resolución real 16:9 (1280×720 por defecto, se cambia en scripts/h47.ini), distancia de dibujo ajustable y el renderizador OpenGL del juego, que en Proton va mejor que el D3D antiguo. Trae un cargador de plugins (dsound.dll), scripts/h1w.asi y un Hitman.cfg con teclas WASD.",
+  "notes": "Con resoluciones mayores de 720p el juego acerca la cámara y el HUD se encoge (opinión de varios usuarios); 1280×720 es lo recomendado. Proton ignora el dsound.dll de la carpeta del juego si no se le dice: la opción de lanzamiento WINEDLLOVERRIDES lo arregla (ponla en Steam › Propiedades o aplícala desde el panel de GameFix). Sustituye Hitman.ini y Hitman.cfg del juego (GameFix guarda los originales y los devuelve al deshacer). El juego ya usa GE-Proton11-11 en este equipo. Archivo de Nexus: https://www.nexusmods.com/hitmancodename47/mods/3?tab=files (cuenta de Nexus, descarga lenta gratuita).",
+  "links": [
+    "https://www.nexusmods.com/hitmancodename47/mods/3"
+  ],
+  "source": {
+    "type": "local",
+    "file": "Hitman Codename 47-3-1-0-*.zip",
+    "sha256": "d14d0e2e3342ea0f90992fe7388bb919ab58cbf8b8cc2f264bcb7c813ad3bf2f",
+    "version": "1.0 (Nexus)",
+    "help": "https://www.nexusmods.com/hitmancodename47/mods/3?tab=files (archivo principal; hace falta cuenta de Nexus, descarga lenta gratuita)"
+  },
+  "install": [
+    {
+      "from": "dsound.dll"
+    },
+    {
+      "from": "Hitman.ini"
+    },
+    {
+      "from": "Hitman.cfg"
+    },
+    {
+      "from": "scripts/**",
+      "to": "scripts"
+    }
+  ],
+  "launch_options": "WINEDLLOVERRIDES=\"dsound=n,b\" %command%",
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Sin probar en el equipo."
+  }
+}
