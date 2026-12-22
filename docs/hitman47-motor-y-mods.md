@@ -32,3 +32,23 @@ Notas para retomar. Análisis hecho **sin ejecutar** los binarios de los mods: `
 - `RenderOpenGL.dll` importa `SetCursorPos`, `ClipCursor`, `ShowCursor` y tiene la variable `r_show_cursor`: el renderizador gestiona el ratón.
 - **Sensibilidad del stick derecho como ratón**: con la de Steam por defecto el cursor del menú cruza la pantalla en una fracción de segundo (≈5000 px por unidad de stick·segundo en 1280×720). `c47-mando` ahora lleva `raton: {sensitivity: 35}` (la clave `sensitivity` del grupo `joystick_mouse`), con lo que la velocidad es mucho menor y el movimiento es no lineal (aceleración). Aún no consigo pulsar «Start game» a ciegas porque el puntero animado no se distingue del ruido de la animación del fondo en las capturas.
 - Idea para el plugin `.asi`: dibujar/controlar el puntero desde dentro (o mover el cursor del sistema con `SetCursorPos` a posiciones de los botones del menú) y mapear el mando con XInput, en lugar de depender del stick como ratón.
+
+## Referencias encontradas en Internet (22-12-2026) y lo que sirve de ellas
+Clonadas (copia superficial, solo lectura) en `~/Games/QAM/herramientas/referencias/`:
+- **0danny/re47** — decompilación (parcial, abandonada) de Codename 47 con nombres de clases: `ZInputActions`/`ZActionMap` (sistema de acciones; las `Action="…"` de `Hitman.cfg`), `ZConsole`, `zsysinterface`… Cubre `System.dll` al 50 %; **`EngineData`, `RenderOpenGL` y `HitmanDlc.dlc` casi sin hacer** (0 %). La GOG y la Steam parecen la misma build. Licencia: sin recursos del juego, solo código propio.
+- **AdrienTD/47tools** (`spkview`, `spk2blender`) y **AdrienTD/c47edit** (editor de escenas, C++, GPL-3): leen/escriben `Pack.SPK` (formato de escena de C47: nodos con nombre, posiciones, `PNAM` = cadenas con terminador nulo).
+- **Teariok/unity-hc47** y su artículo de Medium: extracción de `Pack.SPK` a Unity; no sale texturas/UV.
+- Hilo «Classic Hitman Modding Thread» (hitmanforum.com/t/8878): formatos SPK/PAL/LGT/DXT/SDL; **no dice nada** de menús, 16:9, mandos ni navegación con flechas. `EnableScriptRTC 1` en `Hitman.ini` permite scripts `.sdl` modificados.
+- `Hitman.ini` ya tiene `enableconsole`: el juego trae **consola** (`ZConsole`); sin explorar qué comandos hay (cursor, resolución…).
+
+## Dónde está de verdad la interfaz (Ghidra sobre `HitmanDlc.dlc`)
+- **`HitmanDlc.dlc` (2,4 MB) es una DLL** con el código del juego: contiene las clases `ZWINDOWS`, `ZWINDOW`, `ZBUTTON`, `ZITEMBUTTON`, el grupo `_ZWINGROUP_StateConfigMainMenu`, `MouseConCam`, y la propiedad de entidad `ZGEOMREF MouseGeom; long X; long Y` (**el puntero del menú tiene coordenadas X, Y propias**), «OptionsScreen.zip», «ButtonBack/ButtonOk/ButtonMoreInfo», `ExitContextOnRButton`, `MSG_POINTERLISTSHOWCURSOR`. (`h1w.asi` parchea justo este módulo con escaneo de patrones.)
+- Gran parte de esa lógica es **bytecode SDL interpretado** por una máquina virtual (se ve en la función descompilada `FUN_0fd17750`: `switch(*p & 0x3f)` con casos 1–11 sobre un flujo de bytes). La lógica de los menús no está como código x86 plano, sino en scripts de las escenas.
+- Resultado práctico: para controlar el menú con precisión hay que (a) localizar el objeto «puntero» en memoria y **leer/escribir su X, Y** (da posición determinista y permite comprobar el resultado), y (b) leer de `Pack.SPK` las posiciones de los botones para saltar de uno a otro con la cruceta.
+- Salida de Ghidra de esta ronda: `herramientas/ghidra-dlc.txt`.
+
+## Pendiente (orden sugerido)
+1. Encontrar en memoria el objeto puntero (X, Y) y leerlo desde `c47-pad.asi`; con eso medir la velocidad real, probar clics y saltar el cursor.
+2. Posiciones de los botones del menú desde `Pack.SPK` (47tools/spkview como guía) → cruceta que salta entre opciones y flechas del teclado.
+3. Pantalla completa de menús: el menú es una escena 4:3 con cámara de interfaz; hay que ver su proyección (`InterfaceCamera`) y las constantes 0.75 que ya parchea `h1w.asi`.
+4. Consola del juego (`enableconsole`): listar comandos.
