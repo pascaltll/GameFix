@@ -1,0 +1,36 @@
+{
+  "id": "mp2-menu-mando",
+  "name": "Menú «Mando» dentro del juego (velocidad, invertir eje Y y dibujo del mando)",
+  "game": "Max Payne 2: The Fall of Max Payne",
+  "appid": 12150,
+  "detect": [
+    "maxpayne2.exe"
+  ],
+  "category": "controles",
+  "description": "Añade al menú Opciones › Controles del propio juego un apartado «Mando» con el deslizador «Velocidad del stick», el interruptor «Invertir eje Y del stick» y, a la derecha, un dibujo del mando con lo que hace cada botón.",
+  "notes": "Edita MP2_Data.ras en su sitio (5886 bytes del guion del menú de controles: se quitan sangrías y líneas en blanco para hacer sitio y se añade el submenú). El texto nuevo se calcula en tu equipo a partir de tu archivo; el repositorio no lleva texto del juego. Guarda el MP2_Data.ras original entero y al deshacer devuelve solo esos bytes. Si el contenido no coincide (otra versión) no toca nada. Si Steam verifica los archivos lo repone: vuelve a aplicarlo. El dibujo es un fondo nuevo (MP2_Mando.ras) que GameFix fabrica en tu equipo al aplicar: toma el fondo genérico del menú de tu MP2_Data.ras y le pone encima el mando (dibujo propio); se quita al deshacer.",
+  "patch": [
+    {
+      "file": "MP2_Data.ras",
+      "offset": "0x11086860",
+      "length": 5886,
+      "expect_sha256": "a1a2a13e6cfb94d89f5976fda9b8b8a2cb1857c3da5bcbe3aa014af157563d4d",
+      "derive": "mp2-menu-mando",
+      "marca": "Velocidad del stick",
+      "fondo": "bitmaps\\Menu_bg_Mando.tga"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "En prueba."
+  },
+  "generate": [
+    {
+      "type": "mp2-mando-ras",
+      "as": "MP2_Mando.ras"
+    }
+  ]
+}

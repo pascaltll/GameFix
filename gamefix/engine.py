@@ -303,6 +303,24 @@ def locate(recipe: dict) -> dict:
 def _patch_errors(e) -> list:
     """Puro (probado): errores de una entrada «patch». Dos formas: {file, offset, expect, replace} (bytes en hexadecimal) o
     {file, offset, length, expect_sha256, replace}, que no guarda bytes del original (solo su huella)."""
+    if isinstance(e, dict) and "derive" in e:
+        errs = []
+        if e["derive"] not in generadores.PARCHES:
+            errs.append("«derive» desconocido")
+        if not all(k in e for k in ("file", "offset", "length", "expect_sha256", "marca")):
+            errs.append("«derive» necesita «file», «offset», «length», «expect_sha256» y «marca»")
+        else:
+            f = str(e["file"])
+            if f.startswith("/") or f.startswith("@") or ".." in f.replace("\\", "/").split("/"):
+                errs.append("archivo fuera de la carpeta del juego")
+            try:
+                if int(str(e["offset"]), 0) < 0 or int(e["length"]) <= 0:
+                    errs.append("«offset» o «length» no válidos")
+            except (ValueError, TypeError):
+                errs.append("«offset» o «length» no son números")
+            if len(str(e["expect_sha256"])) != 64:
+                errs.append("«expect_sha256» debe ser un SHA-256 en hexadecimal")
+        return errs
     if not isinstance(e, dict) or not all(k in e for k in ("file", "offset", "replace")) or not ("expect" in e or "expect_sha256" in e):
         return ["hacen falta «file», «offset», «replace» y «expect» (o «expect_sha256» con «length»)"]
     errs = []
@@ -339,6 +357,28 @@ def _patch_bytes(e) -> tuple:
     exp = bytes.fromhex(str(e["expect"])) if "expect" in e else None
     sha = str(e["expect_sha256"]).lower() if "expect_sha256" in e else None
     return int(str(e["offset"]), 0), exp, bytes.fromhex(str(e["replace"])), sha
+
+
+def _concrete(e: dict, original: bytes) -> dict:
+    """Un parche `derive` se calcula con los bytes originales del equipo (el repositorio no lleva texto del juego): devuelve
+    la entrada con `replace` ya puesto, o la misma entrada si no era derivada."""
+    if "derive" not in e:
+        return e
+    try:
+        new = generadores.PARCHES[e["derive"]](original, str(e.get("fondo") or ""))
+    except generadores.GeneradorError as ex:
+        raise FixError(str(ex))
+    return dict(e, replace=new.hex())
+
+
+def _derive_state(e: dict, path: str):
+    """'otra' | 'original' | 'puesto' según los bytes que hay hoy en el archivo."""
+    cur = _read_at(path, int(str(e["offset"]), 0), int(e["length"]))
+    if str(e["marca"]).encode("utf-8") in cur:
+        return "puesto", cur
+    if hashlib.sha256(cur).hexdigest() == str(e["expect_sha256"]).lower():
+        return "original", cur
+    return "otra", cur
 
 
 def _read_at(path: str, off: int, n: int) -> bytes:
@@ -386,9 +426,17 @@ def _apply_patches(recipe, gd, files, prev, bdir, report, dry_run):
     for e in edits:
         rel = _safe_rel(str(e["file"]))
         dst = os.path.join(gd, rel)
-        off, exp, rep, sha = _patch_bytes(e)
         if not os.path.isfile(dst):
             raise FixError("No existe «%s» en el juego" % rel)
+        if "derive" in e:
+            est, cur0 = _derive_state(e, dst)
+            if est == "otra":
+                raise FixError("«%s» no tiene el contenido esperado: es otra versión del archivo y no se toca" % rel)
+            if est == "puesto":
+                report["patch_same"].append("%s @%s" % (rel, e["offset"]))
+                continue
+            e = _concrete(e, cur0)
+        off, exp, rep, sha = _patch_bytes(e)
         cur = _read_at(dst, off, len(rep))
         if cur == rep:
             report["patch_same"].append("%s @0x%X" % (rel, off))
@@ -426,8 +474,12 @@ def _apply_patches(recipe, gd, files, prev, bdir, report, dry_run):
 def _patch_present(recipe: dict, game_dir: str) -> bool:
     try:
         for e in recipe.get("patch") or []:
-            off, _exp, rep, _sha = _patch_bytes(e)
             p = os.path.join(game_dir, _safe_rel(str(e["file"])))
+            if "derive" in e:
+                if not os.path.isfile(p) or _derive_state(e, p)[0] != "puesto":
+                    return False
+                continue
+            off, _exp, rep, _sha = _patch_bytes(e)
             if not os.path.isfile(p) or _read_at(p, off, len(rep)) != rep:
                 return False
         return True
@@ -603,6 +655,17 @@ def undo(recipe: dict, dry_run: bool = False) -> dict:
             for e in recipe.get("patch") or []:
                 if _safe_rel(str(e["file"])) != f["path"]:
                     continue
+                if "derive" in e:
+                    b = os.path.join(bdir, f["path"])
+                    if not os.path.isfile(b):
+                        report["missing_backup"].append(f["path"])
+                        continue
+                    orig = _read_at(b, int(str(e["offset"]), 0), int(e["length"]))
+                    if hashlib.sha256(orig).hexdigest() != str(e["expect_sha256"]).lower():
+                        report["missing_backup"].append(f["path"])
+                        continue
+                    e = dict(_concrete(e, orig), expect=orig.hex())
+                    e.pop("expect_sha256", None)
                 off, exp, rep, sha = _patch_bytes(e)
                 now = _read_at(dst, off, len(rep))
                 if exp is None:  # solo se guardó la huella: los bytes originales están en la copia de seguridad

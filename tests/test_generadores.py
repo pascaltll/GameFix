@@ -54,5 +54,45 @@ class RecetaTest(unittest.TestCase):
                 g.generar("mp1-mando-ras", d, d)
 
 
+class DerivadosTest(unittest.TestCase):
+    def test_minificar(self):
+        self.assertEqual(g.minificar_guion(b"\t\ta = 1;\r\n\r\n   \r\n\t\t\tb = 2; \r\n"), b"a = 1;\r\nb = 2;\r\n")
+
+    def test_menu_mp2_igual_largo_y_con_fondo(self):
+        orig = (b"\t\t\t[Menu]\r\n\t\t\t{\r\n" + b"\t\t\t\tName = GCID_MOUSESETTINGS;\r\n\r\n" * 3 + b"\t\t\t\t[Back]\r\n" + b"\t\t\t\t\t\t\r\n" * 80 + b"\t\t\t}\r\n")
+        new = g.mp2_menu_mando(orig, "bitmaps\\Menu_bg_Mando.tga")
+        self.assertEqual(len(new), len(orig))
+        self.assertIn(b"Velocidad del stick", new)
+        self.assertIn(b'Background = "bitmaps\\Menu_bg_Mando.tga";', new)
+        self.assertIn(b"MENUID_TOGGLE_INVERT_JOYSTICK", new)
+
+    def test_menu_mp2_no_cabe(self):
+        with self.assertRaises(g.GeneradorError):
+            g.mp2_menu_mando(b"GCID_MOUSESETTINGS;\r\n")
+
+    def test_menu_mp2_region_equivocada(self):
+        with self.assertRaises(g.GeneradorError):
+            g.mp2_menu_mando(b"nada" * 500)
+
+    def test_dxt1(self):
+        # un bloque 4x4 con colores 0xF800 (rojo) y 0x001F (azul); todos los índices 0 = rojo puro
+        cab = bytearray(128)
+        cab[:4] = b"DDS "
+        cab[12:20] = struct.pack("<II", 4, 4)
+        cab[84:88] = b"DXT1"
+        dds = bytes(cab) + struct.pack("<HHI", 0xF800, 0x001F, 0)
+        w, h, bgr = g.decodificar_dxt1(dds)
+        self.assertEqual((w, h), (4, 4))
+        self.assertEqual(bgr[:3], bytes((0, 0, 255)))
+
+    def test_tga_orden_de_filas(self):
+        bgr = bytes((1, 1, 1)) * 2 + bytes((9, 9, 9)) * 2  # ancho 2, alto 2: arriba=1, abajo=9
+        t = g.tga_desde_bgr(2, 2, bgr)
+        self.assertEqual(t[18:21], bytes((9, 9, 9)))  # la primera fila del TGA es la de abajo
+
+
+import struct  # noqa: E402
+
+
 if __name__ == "__main__":
     unittest.main()
