@@ -1,0 +1,42 @@
+{
+  "id": "c47-pad",
+  "name": "Mando (XInput) con plugin propio: menú con cursor y partida",
+  "game": "Hitman: Codename 47",
+  "appid": 6900,
+  "detect": [
+    "Hitman.Exe"
+  ],
+  "category": "controles",
+  "requires": [
+    "c47-widescreen"
+  ],
+  "conflicts": [
+    "c47-mando"
+  ],
+  "description": "Plugin c47-pad.asi (de GameFix, código en asi/c47-pad/): lee el mando por XInput y lo traduce a teclado y ratón con velocidades propias. Menú: sticks mueven el cursor, A clic, X clic derecho, B/Start Esc, cruceta flechas. Partida: stick izq. camina, der. mira, RT dispara, LB clic derecho, A acción, B agacharse, X recargar, Y manos vacías, LT correr, RB modo de disparo, L3 prismáticos, R3 mapa, cruceta arriba/abajo cambia de objeto, izq./der. se inclina. Ver/Back cambia de modo. Usa el cargador de plugins del mod de pantalla ancha.",
+  "notes": "Steam Input se pone en «mando de Xbox» sin cambios (distribución propia del juego en gamepad_joystick) para que el juego vea el mando por XInput; por eso choca con c47-mando (distribución de teclado y ratón). Opciones en scripts/c47-pad.ini (velocidad de la cámara y del cursor, zona muerta, Enabled=0 lo apaga). El plugin no guarda lo que pulsas: solo anota en scripts/c47-pad.log cuándo detecta el mando y cuándo cambias de modo. Código fuente: asi/c47-pad/c47_pad.cpp (se compila en el contenedor fedora con i686-w64-mingw32-g++ -shared). Si Steam pide elegir entre «Cloud Layout» y «Local Layout», elige Local.",
+  "generate": [
+    {
+      "type": "copia-datos",
+      "as": "c47-pad.asi",
+      "to": "scripts"
+    },
+    {
+      "type": "copia-datos",
+      "as": "c47-pad.ini",
+      "to": "scripts"
+    }
+  ],
+  "steaminput": {
+    "titulo": "Hitman Codename 47 - mando Xbox (GameFix)",
+    "plantilla": "gamepad_joystick",
+    "botones": {}
+  },
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Compila y se instala; sin probar en el juego."
+  }
+}

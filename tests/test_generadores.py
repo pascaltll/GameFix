@@ -96,3 +96,19 @@ import struct  # noqa: E402
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CopiaDatosTest(unittest.TestCase):
+    def test_copia_un_archivo_propio(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        p = g.copia_datos("", d, "c47-pad.ini")
+        self.assertTrue(os.path.isfile(p))
+        self.assertIn("[PAD]", open(p).read())
+
+    def test_rechaza_rutas_y_desconocidos(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        for malo in ("../x", "no-existe.asi"):
+            with self.assertRaises(g.GeneradorError):
+                g.copia_datos("", d, malo)

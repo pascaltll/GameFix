@@ -60,12 +60,12 @@ def _poner(grupo, entrada, binds):
     raise SteamInputError("la plantilla no tiene la entrada %s" % entrada)
 
 
-def construir(tipo: str, titulo: str, botones: dict, plantillas: str = PLANTILLAS, raton: dict | None = None) -> str:
+def construir(tipo: str, titulo: str, botones: dict, plantillas: str = PLANTILLAS, raton: dict | None = None, plantilla: str = "wasd") -> str:
     """Texto del .vdf para `tipo` (xboxone/xbox360). `botones`: {nombre de ENTRADAS: enlace o lista de enlaces}. Las entradas no
     nombradas quedan sin acción. `raton`: ajustes extra del grupo del ratón (clave: valor) como sensibilidad."""
     if tipo not in TIPOS:
         raise SteamInputError("tipo de mando desconocido")
-    ruta = os.path.join(plantillas, "controller_%s_wasd.vdf" % tipo)
+    ruta = os.path.join(plantillas, "controller_%s_%s.vdf" % (tipo, plantilla))
     try:
         tree = vdf.parse(open(ruta, encoding="utf-8").read())
     except OSError as e:
@@ -73,6 +73,12 @@ def construir(tipo: str, titulo: str, botones: dict, plantillas: str = PLANTILLA
     cm = vdf.get(tree, "controller_mappings")
     grupos = {int(vdf.get(g, "id")): g for g in vdf.getall(cm, "group")}
     desconocidos = [k for k in botones if k not in ENTRADAS]
+    if plantilla != "wasd" and not botones:
+        # distribución «tal cual» de Steam (p. ej. mando de Xbox puro para un plugin que lee XInput): solo se cambia el título
+        for i, (k, v) in enumerate(cm):
+            if k in ("title", "game"):
+                cm[i] = (k, titulo)
+        return vdf.dump(tree)
     if desconocidos:
         raise SteamInputError("botón desconocido: %s" % ", ".join(desconocidos))
     for nombre, (gid, ent) in ENTRADAS.items():
@@ -151,7 +157,7 @@ def quitar_de_configset(texto: str, appid: str, antes: str | None) -> str:
     return texto[:m.start()] + (antes or "") + texto[m.end():]
 
 
-def aplicar(appid, titulo: str, botones: dict, bdir: str, previo: list | None = None, dry_run: bool = False, raton=None, base: str | None = None) -> list:
+def aplicar(appid, titulo: str, botones: dict, bdir: str, previo: list | None = None, dry_run: bool = False, raton=None, base: str | None = None, plantilla: str = "wasd") -> list:
     """Escribe controller_<tipo>.vdf en config/<appid>/ y marca «autosave» en el configset de cada tipo. Guarda lo anterior en
     `bdir` (la primera vez). Devuelve las entradas para el estado (para deshacer)."""
     base = base or carpeta_config()
@@ -159,7 +165,7 @@ def aplicar(appid, titulo: str, botones: dict, bdir: str, previo: list | None = 
     prev = {(e["tipo"], e["clase"]): e for e in (previo or [])}
     out = []
     for tipo in TIPOS:
-        contenido = construir(tipo, titulo, botones, raton=raton).encode("utf-8")
+        contenido = construir(tipo, titulo, botones, raton=raton, plantilla=plantilla).encode("utf-8")
         f = os.path.join(base, appid, "controller_%s.vdf" % tipo)
         cs = os.path.join(base, "configset_controller_%s.vdf" % tipo)
         if not os.path.isfile(cs):

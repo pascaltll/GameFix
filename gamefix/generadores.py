@@ -2,6 +2,7 @@
 y no se pueden publicar. Cada generador escribe un archivo en `out_dir` y devuelve su nombre. Sin dependencias fuera de la biblioteca estándar."""
 import hashlib
 import os
+import shutil
 import struct
 import zlib
 
@@ -127,7 +128,18 @@ def mp2_mando_ras(game_dir: str, out_dir: str, nombre: str = "MP2_Mando.ras") ->
     return destino
 
 
-GENERADORES = {"mp1-mando-ras": mp1_mando_ras, "mp2-mando-ras": mp2_mando_ras}
+def copia_datos(game_dir: str, out_dir: str, como: str) -> str:
+    """Copia un archivo propio de GameFix (carpeta `datos/`, p. ej. un plugin compilado por nosotros) a `out_dir`."""
+    nombre = os.path.basename(como)
+    origen = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos", nombre)
+    if nombre != como or not os.path.isfile(origen):
+        raise GeneradorError("no existe el archivo propio: %s" % como)
+    destino = os.path.join(out_dir, nombre)
+    shutil.copyfile(origen, destino)
+    return destino
+
+
+GENERADORES = {"mp1-mando-ras": mp1_mando_ras, "mp2-mando-ras": mp2_mando_ras, "copia-datos": copia_datos}
 
 
 def generar(nombre: str, game_dir: str, out_dir: str, como: str = "") -> str:

@@ -484,7 +484,7 @@ def _apply_steaminput(recipe, prev, bdir, report, dry_run):
     if not si:
         return prev.get("steaminput") or []
     try:
-        ent = steaminput.aplicar(recipe["appid"], si["titulo"], si["botones"], bdir, prev.get("steaminput"), dry_run, si.get("raton"))
+        ent = steaminput.aplicar(recipe["appid"], si["titulo"], si["botones"], bdir, prev.get("steaminput"), dry_run, si.get("raton"), plantilla=si.get("plantilla", "wasd"))
     except steaminput.SteamInputError as e:
         raise FixError(str(e))
     report["steaminput"] = [os.path.basename(e["ruta"]) for e in ent if e["clase"] == "layout"]

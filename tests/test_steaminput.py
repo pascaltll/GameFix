@@ -83,3 +83,12 @@ class ColocarTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlantillaSinCambiosTest(unittest.TestCase):
+    def test_gamepad_tal_cual(self):
+        if not os.path.isfile(os.path.join(os.path.expanduser(si.PLANTILLAS), "controller_xboxone_gamepad_joystick.vdf")):
+            self.skipTest("sin plantillas de Steam en este equipo")
+        t = si.construir("xboxone", "Titulo X", {}, plantilla="gamepad_joystick")
+        self.assertIn("Titulo X", t)
+        self.assertNotIn("key_press W", t)
