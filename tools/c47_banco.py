@@ -81,7 +81,9 @@ def main():
     while time.time() - t0 < a.espera:
         if not relanzado and time.time() - t0 > 28 and not abierto():   # Steam a veces ignora el primer arranque tras cerrar el juego
             subprocess.Popen(["systemd-run", "--user", "--collect", "--quiet", "steam", "steam://rungameid/6900"]); relanzado = True
-        xd("key", "Escape"); time.sleep(1.5)
+        if subprocess.run(["pgrep", "-f", "Hitman.Exe"], capture_output=True).stdout.strip():   # solo teclea Esc si el juego está en marcha (no en la interfaz de Steam)
+            xd("key", "Escape")
+        time.sleep(1.5)
         if sonda.exists() and "glViewport nuevo (320,120" in sonda.read_text(errors="ignore"):
             listo = True; break
     if not listo:
