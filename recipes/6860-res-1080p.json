@@ -1,0 +1,31 @@
+{
+  "id": "bm-res-1080p",
+  "name": "Resolución 1920×1080",
+  "game": "Hitman: Blood Money",
+  "appid": 6860,
+  "detect": [
+    "HitmanBloodMoney.exe"
+  ],
+  "category": "graficos",
+  "description": "Pone Hitman: Blood Money a 1920×1080 en vez de 1024×768 en 4:3. El juego admite pantallas anchas por su archivo de ajustes; el menú se estira pero se lee bien.",
+  "notes": "Edita HitmanBloodMoney.ini (clave Resolution). Se deshace devolviendo el valor anterior. Las resoluciones son excluyentes entre sí.",
+  "ini": [
+    {
+      "file": "HitmanBloodMoney.ini",
+      "section": "",
+      "key": "Resolution",
+      "value": "1920x1080"
+    }
+  ],
+  "conflicts": [
+    "bm-res-900p",
+    "bm-res-720p"
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Mismo cambio que las otras resoluciones; 1920×1080 comprobado (el menú sale pequeño). Sin probar esta en concreto."
+  }
+}

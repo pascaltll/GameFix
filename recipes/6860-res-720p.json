@@ -1,0 +1,31 @@
+{
+  "id": "bm-res-720p",
+  "name": "Resolución 1280×720",
+  "game": "Hitman: Blood Money",
+  "appid": 6860,
+  "detect": [
+    "HitmanBloodMoney.exe"
+  ],
+  "category": "graficos",
+  "description": "Pone Hitman: Blood Money a 1280×720 en vez de 1024×768 en 4:3. El juego admite pantallas anchas por su archivo de ajustes; el menú se estira pero se lee bien.",
+  "notes": "Edita HitmanBloodMoney.ini (clave Resolution). Se deshace devolviendo el valor anterior. Las resoluciones son excluyentes entre sí.",
+  "ini": [
+    {
+      "file": "HitmanBloodMoney.ini",
+      "section": "",
+      "key": "Resolution",
+      "value": "1280x720"
+    }
+  ],
+  "conflicts": [
+    "bm-res-1080p",
+    "bm-res-900p"
+  ],
+  "compat": {
+    "status": "funciona",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Comprobado en la Ally a 1280×720 y a 1920×1080: arranca, menús y partida (Death of a Showman) bien; a 1080p el menú sale pequeño (la interfaz está hecha para 1024×768), a 720p se lee mejor. Recomendada 720p."
+  }
+}
