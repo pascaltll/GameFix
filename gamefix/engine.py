@@ -18,7 +18,7 @@ import hashlib
 import subprocess
 import zipfile
 
-from . import generadores, ini, paths, sources, steam
+from . import generadores, ini, paths, sources, steam, steaminput
 
 
 class FixError(Exception):
@@ -38,8 +38,16 @@ def validate_recipe(r: dict) -> list:
     errs = ["falta «%s»" % k for k in REQUIRED if k not in r]
     if errs:
         return errs
-    if not (r.get("install") or r.get("ini") or r.get("launch_options") or r.get("patch") or r.get("generate")):
-        return ["la receta no hace nada (ni «install», ni «ini», ni «patch», ni «generate», ni «launch_options»)"]
+    if not (r.get("install") or r.get("ini") or r.get("launch_options") or r.get("patch") or r.get("generate") or r.get("steaminput")):
+        return ["la receta no hace nada (ni «install», ni «ini», ni «patch», ni «generate», ni «steaminput», ni «launch_options»)"]
+    si = r.get("steaminput")
+    if si is not None:
+        if not isinstance(si, dict) or not isinstance(si.get("botones"), dict) or not si.get("titulo"):
+            errs.append("«steaminput» necesita «titulo» y «botones»")
+        else:
+            bad = [k for k in si["botones"] if k not in steaminput.ENTRADAS]
+            if bad:
+                errs.append("steaminput: botón desconocido: %s" % ", ".join(bad))
     for i, g_ in enumerate(r.get("generate") or []):
         if not isinstance(g_, dict) or g_.get("type") not in generadores.GENERADORES:
             errs.append("generate %d: generador desconocido" % (i + 1))
@@ -471,6 +479,18 @@ def _apply_patches(recipe, gd, files, prev, bdir, report, dry_run):
             by_path[rel] = files[-1]
 
 
+def _apply_steaminput(recipe, prev, bdir, report, dry_run):
+    si = recipe.get("steaminput")
+    if not si:
+        return prev.get("steaminput") or []
+    try:
+        ent = steaminput.aplicar(recipe["appid"], si["titulo"], si["botones"], bdir, prev.get("steaminput"), dry_run, si.get("raton"))
+    except steaminput.SteamInputError as e:
+        raise FixError(str(e))
+    report["steaminput"] = [os.path.basename(e["ruta"]) for e in ent if e["clase"] == "layout"]
+    return ent
+
+
 def _patch_present(recipe: dict, game_dir: str) -> bool:
     try:
         for e in recipe.get("patch") or []:
@@ -614,8 +634,9 @@ def apply(recipe: dict, dry_run: bool = False, cfg: dict | None = None) -> dict:
             files.append(entry)
         ini_log = _apply_ini(recipe, gd, plan, files, prev, bdir, report, dry_run)
         _apply_patches(recipe, gd, files, prev, bdir, report, dry_run)
+        si_log = _apply_steaminput(recipe, prev, bdir, report, dry_run)
     if not dry_run:
-        st[recipe["id"]] = {"version": src.get("version") or recipe.get("version", ""), "source_sha256": src["sha256"],
+        st[recipe["id"]] = {"steaminput": si_log, "version": src.get("version") or recipe.get("version", ""), "source_sha256": src["sha256"],
                             "game_dir": gd, "applied_at": int(time.time()), "files": files, "ini": ini_log,
                             "launch": prev.get("launch")}
         save_state(st)
@@ -644,6 +665,9 @@ def undo(recipe: dict, dry_run: bool = False) -> dict:
             if e["file"] == f["path"] and e.get("old") is not None:
                 text = ini.set_(text, e["section"], e["key"], e["old"])
         ini.write(dst, text, like=dst)
+
+    if rec.get("steaminput"):
+        report["steaminput_undone"] = steaminput.deshacer(recipe["appid"], rec["steaminput"], bdir, dry_run)
 
     for f in rec["files"]:
         dst = abs_path(gd, f["path"], recipe.get("appid"))

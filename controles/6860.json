@@ -1,0 +1,70 @@
+{
+  "appid": 6860,
+  "juego": "Hitman: Blood Money",
+  "titulo": {
+    "es": "Controles",
+    "en": "Controls"
+  },
+  "subtitulo": {
+    "es": "Blood Money · distribución de Steam Input de GameFix",
+    "en": "Blood Money · GameFix Steam Input layout"
+  },
+  "pie": {
+    "es": "Cruceta: ▲ pistolas · ▶ subfusil · ▼ fusil de asalto · ◀ cuerpo a cuerpo",
+    "en": "D-pad: ▲ pistols · ▶ SMG · ▼ assault rifle · ◀ close combat"
+  },
+  "botones": {
+    "LT": {
+      "es": "Mira (vista X)",
+      "en": "Scope view"
+    },
+    "RT": {
+      "es": "Disparar",
+      "en": "Fire"
+    },
+    "LB": {
+      "es": "Correr (Mayús)",
+      "en": "Run (Shift)"
+    },
+    "RB": {
+      "es": "Fusil de francotirador",
+      "en": "Sniper"
+    },
+    "Y": {
+      "es": "E",
+      "en": "E"
+    },
+    "X": {
+      "es": "Recargar",
+      "en": "Reload"
+    },
+    "B": {
+      "es": "G",
+      "en": "G"
+    },
+    "A": {
+      "es": "Acción",
+      "en": "Action"
+    },
+    "LS": {
+      "es": "Mover · pulsar: moneda",
+      "en": "Move · click: coin"
+    },
+    "RS": {
+      "es": "Mirar · pulsar: prismáticos",
+      "en": "Look · click: binoculars"
+    },
+    "DPAD": {
+      "es": "Armas ▲ ▶ ▼ ◀",
+      "en": "Weapons ▲ ▶ ▼ ◀"
+    },
+    "VIEW": {
+      "es": "Tab",
+      "en": "Tab"
+    },
+    "MENU": {
+      "es": "Menú",
+      "en": "Menu"
+    }
+  }
+}
