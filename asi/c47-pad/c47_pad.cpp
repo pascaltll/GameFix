@@ -61,21 +61,32 @@ static volatile LONG g_nlog = 0;
 static BOOL (WINAPI *r_Get)(LPPOINT) = 0; static BOOL (WINAPI *r_Set)(int, int) = 0;
 static BOOL (WINAPI *r_Clip)(const RECT *) = 0; static int (WINAPI *r_Show)(BOOL) = 0;
 static void DLog(const char *fmt, ...) {
-    if (InterlockedIncrement(&g_nlog) > 600) return;
+    if (!g_debug) return;
+    if (InterlockedIncrement(&g_nlog) > 2000) return;
     char p[MAX_PATH]; snprintf(p, sizeof p, "%sc47-pad-sonda.log", g_dir);
     FILE *f = fopen(p, "a"); if (!f) return;
     fprintf(f, "%lu ", (unsigned long)GetTickCount()); va_list a; va_start(a, fmt); vfprintf(f, fmt, a); va_end(a); fputc('\n', f); fclose(f);
 }
 static void (WINAPI *r_Vp)(int, int, int, int) = 0;
 static void (WINAPI *r_Ortho)(double, double, double, double, double, double) = 0;
-static int g_vp[4] = {-1, -1, -1, -1};
+static int g_vpSeen[24][4]; static int g_vpN = 0; static bool g_menuFit = true;
 static void WINAPI h_Vp(int x, int y, int w, int h) {
-    if (x != g_vp[0] || y != g_vp[1] || w != g_vp[2] || h != g_vp[3]) { g_vp[0] = x; g_vp[1] = y; g_vp[2] = w; g_vp[3] = h; DLog("glViewport(%d,%d,%d,%d)", x, y, w, h); }
+    int ox = x, oy = y, ow = w, oh = h;
+    // El menú, el briefing y la lista de niveles dibujan dentro de un cuadro de 640x480 centrado en la pantalla (320,120)-(960,600):
+    // se amplía ese cuadro a la altura de la pantalla (x1,5 en 1280x720), conservando el aspecto.
+    if (g_menuFit && x >= 320 && y >= 120 && x + w <= 961 && y + h <= 601 && w > 0 && h > 0) {
+        RECT rc; int sw = 1280, sh = 720; if (GetClipCursor(&rc) && rc.right > rc.left) { sw = rc.right; sh = rc.bottom; }
+        float k = sh / 480.f, bx = (sw - 640 * k) / 2.f;
+        int nx = (int)(bx + (x - 320) * k + 0.5f), ny = (int)((y - 120) * k + 0.5f);
+        w = (int)(w * k + 0.5f); h = (int)(h * k + 0.5f); x = nx; y = ny;
+    }
+    bool seen = false; for (int i = 0; i < g_vpN; ++i) if (g_vpSeen[i][0] == ox && g_vpSeen[i][1] == oy && g_vpSeen[i][2] == ow && g_vpSeen[i][3] == oh) seen = true;
+    if (!seen && g_vpN < 24) { g_vpSeen[g_vpN][0] = ox; g_vpSeen[g_vpN][1] = oy; g_vpSeen[g_vpN][2] = ow; g_vpSeen[g_vpN][3] = oh; ++g_vpN; DLog("glViewport nuevo (%d,%d,%d,%d) -> (%d,%d,%d,%d)", ox, oy, ow, oh, x, y, w, h); }
     r_Vp(x, y, w, h);
 }
-static double g_or[6];
+static double g_or[6]; static int g_orN = 0;
 static void WINAPI h_Ortho(double l, double r, double b, double t, double n, double f) {
-    if (l != g_or[0] || r != g_or[1] || b != g_or[2] || t != g_or[3]) { g_or[0] = l; g_or[1] = r; g_or[2] = b; g_or[3] = t; DLog("glOrtho(%g,%g,%g,%g,%g,%g)", l, r, b, t, n, f); }
+    if (l != g_or[0] || r != g_or[1] || b != g_or[2] || t != g_or[3]) { g_or[0] = l; g_or[1] = r; g_or[2] = b; g_or[3] = t; if (g_orN++ < 12) DLog("glOrtho(%g,%g,%g,%g,%g,%g)", l, r, b, t, n, f); }
     r_Ortho(l, r, b, t, n, f);
 }
 static POINT g_lastGet = {-99999, -99999};
@@ -173,7 +184,9 @@ static DWORD WINAPI Loop(LPVOID) {
         XState st = {};
         if (g_get(0, &st) != 0) { if (connected) { connected = false; } Sleep(250); continue; }
         if (!connected) { connected = true; Log("c47-pad: mando detectado"); }
-        { static DWORD lastS = 0; if (g_debug && (abs(st.g.lx) > 8000 || abs(st.g.ly) > 8000 || st.g.b) && GetTickCount() - lastS > 700) { lastS = GetTickCount(); DLog("mando lx=%d ly=%d b=%x", st.g.lx, st.g.ly, st.g.b); } }
+        { static WORD lb = 0xFFFF; static int budget = 300;   // Debug: cambios de botones (máscara) y sticks gruesos, con tope propio
+          int qx = st.g.lx / 12000, qy = st.g.ly / 12000; static int lqx = 0, lqy = 0;
+          if (g_debug && budget > 0 && (st.g.b != lb || qx != lqx || qy != lqy)) { --budget; DLog("mando b=%x lx=%d ly=%d lt=%d rt=%d", st.g.b, st.g.lx, st.g.ly, st.g.lt, st.g.rt); lb = st.g.b; lqx = qx; lqy = qy; } }
         const XPad &p = st.g; auto B = [&](WORD m) { return (p.b & m) != 0; };
         if (B(0x20) && !(prev & 0x20)) {  // Back/Ver: cambia de modo
             g_menu = !g_menu;
@@ -226,7 +239,9 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
         g_cursor = GetPrivateProfileIntA("PAD", "CursorSpeed", 25, ini);
         g_dead = GetPrivateProfileIntA("PAD", "DeadzonePercent", 22, ini) / 100.f;
         g_debug = GetPrivateProfileIntA("PAD", "Debug", 0, ini) != 0;
-        if (g_debug) { CreateThread(0, 0, Probe, 0, 0, 0); CreateThread(0, 0, Orders, 0, 0, 0); }
+        g_menuFit = GetPrivateProfileIntA("PAD", "MenuFit", 1, ini) != 0;
+        if (g_debug || g_menuFit) CreateThread(0, 0, Probe, 0, 0, 0);
+        if (g_debug) CreateThread(0, 0, Orders, 0, 0, 0);
         CreateThread(0, 0, Loop, 0, 0, 0);
     }
     return TRUE;
