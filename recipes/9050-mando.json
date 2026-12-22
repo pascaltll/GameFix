@@ -35,10 +35,10 @@
     }
   },
   "compat": {
-    "status": "sin_probar",
+    "status": "funciona",
     "tested": "2026-12-22",
     "device": "ROG Ally (Bazzite)",
     "game_version": "Steam",
-    "notes": "Teclas tomadas de DoomConfig.cfg del equipo. Steam cargó los archivos y el juego arrancó, pero sin confirmar a la vista que use esta distribución en partida (Steam llegó a mostrar «Official Layout: Keyboard (WASD) and Mouse» al arrancar)."
+    "notes": "Con un mando virtual, en la primera fase de Marte: stick izquierdo mueve, derecho gira la cámara, Start abre el menú del juego. Sin confirmar: disparo, zoom, salto, agacharse, linterna, cruceta, PDA (Ver) y que el menú principal se maneje con el stick derecho (el cursor no se veía; el menú se manejó con la consola)."
   }
 }
