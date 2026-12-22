@@ -66,6 +66,18 @@ static void DLog(const char *fmt, ...) {
     FILE *f = fopen(p, "a"); if (!f) return;
     fprintf(f, "%lu ", (unsigned long)GetTickCount()); va_list a; va_start(a, fmt); vfprintf(f, fmt, a); va_end(a); fputc('\n', f); fclose(f);
 }
+static void (WINAPI *r_Vp)(int, int, int, int) = 0;
+static void (WINAPI *r_Ortho)(double, double, double, double, double, double) = 0;
+static int g_vp[4] = {-1, -1, -1, -1};
+static void WINAPI h_Vp(int x, int y, int w, int h) {
+    if (x != g_vp[0] || y != g_vp[1] || w != g_vp[2] || h != g_vp[3]) { g_vp[0] = x; g_vp[1] = y; g_vp[2] = w; g_vp[3] = h; DLog("glViewport(%d,%d,%d,%d)", x, y, w, h); }
+    r_Vp(x, y, w, h);
+}
+static double g_or[6];
+static void WINAPI h_Ortho(double l, double r, double b, double t, double n, double f) {
+    if (l != g_or[0] || r != g_or[1] || b != g_or[2] || t != g_or[3]) { g_or[0] = l; g_or[1] = r; g_or[2] = b; g_or[3] = t; DLog("glOrtho(%g,%g,%g,%g,%g,%g)", l, r, b, t, n, f); }
+    r_Ortho(l, r, b, t, n, f);
+}
 static POINT g_lastGet = {-99999, -99999};
 static BOOL WINAPI h_Get(LPPOINT pt) {
     BOOL r = r_Get(pt);
@@ -84,14 +96,18 @@ static void PatchModule(HMODULE m, const char *name) {
     IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(b + dh->e_lfanew);
     DWORD rva = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress; if (!rva) return;
     for (IMAGE_IMPORT_DESCRIPTOR *d = (IMAGE_IMPORT_DESCRIPTOR *)(b + rva); d->Name; ++d) {
-        if (_stricmp((char *)(b + d->Name), "USER32.dll") != 0) continue;
+        bool gl = _stricmp((char *)(b + d->Name), "OPENGL32.dll") == 0;
+        if (!gl && _stricmp((char *)(b + d->Name), "USER32.dll") != 0) continue;
         IMAGE_THUNK_DATA *ot = (IMAGE_THUNK_DATA *)(b + (d->OriginalFirstThunk ? d->OriginalFirstThunk : d->FirstThunk));
         IMAGE_THUNK_DATA *ft = (IMAGE_THUNK_DATA *)(b + d->FirstThunk);
         for (; ot->u1.AddressOfData; ++ot, ++ft) {
             if (IMAGE_SNAP_BY_ORDINAL(ot->u1.Ordinal)) continue;
             const char *fn = (const char *)((IMAGE_IMPORT_BY_NAME *)(b + ot->u1.AddressOfData))->Name;
             void *nw = 0; void **keep = 0;
-            if (!strcmp(fn, "GetCursorPos")) { nw = (void *)h_Get; keep = (void **)&r_Get; }
+            if (gl) {
+                if (!strcmp(fn, "glViewport")) { nw = (void *)h_Vp; keep = (void **)&r_Vp; }
+                else if (!strcmp(fn, "glOrtho")) { nw = (void *)h_Ortho; keep = (void **)&r_Ortho; }
+            } else if (!strcmp(fn, "GetCursorPos")) { nw = (void *)h_Get; keep = (void **)&r_Get; }
             else if (!strcmp(fn, "SetCursorPos")) { nw = (void *)h_Set; keep = (void **)&r_Set; }
             else if (!strcmp(fn, "ClipCursor")) { nw = (void *)h_Clip; keep = (void **)&r_Clip; }
             else if (!strcmp(fn, "ShowCursor")) { nw = (void *)h_Show; keep = (void **)&r_Show; }
