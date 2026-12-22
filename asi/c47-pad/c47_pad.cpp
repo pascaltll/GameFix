@@ -56,7 +56,7 @@ static void Stick(SHORT sx, SHORT sy, float &ox, float &oy) {
 
 // ---- Sonda del puntero: engancha GetCursorPos / SetCursorPos / ClipCursor / ShowCursor en la tabla de importaciones de cada módulo ----
 // Solo con Debug=1 en c47-pad.ini. Registra (con tope) qué pide el juego, no entradas del usuario.
-static bool g_debug = false;
+static bool g_debug = false; static bool g_traza = false;
 static volatile LONG g_nlog = 0;
 static BOOL (WINAPI *r_Get)(LPPOINT) = 0; static BOOL (WINAPI *r_Set)(int, int) = 0;
 static BOOL (WINAPI *r_Clip)(const RECT *) = 0; static int (WINAPI *r_Show)(BOOL) = 0;
@@ -166,8 +166,12 @@ static void WINAPI h_Sca(float x, float y, float z) { if (GetTickCount() - g_las
 static void WINAPI h_DE(unsigned mode, int n, unsigned ty, const void *ix) { if (GetTickCount() - g_lastBox < 200 && g_deN < 40) { ++g_deN; DLog("drawElements modo=%x n=%d", mode, n); } r_DE(mode, n, ty, ix); }
 static void WINAPI h_MM(unsigned m) { if (GetTickCount() - g_lastBox < 200 && g_deN < 40) DLog("matrixMode %x", m); r_MM(m); }
 static void (WINAPI *r_V3v)(const float *) = 0; static int g_v3vN = 0;
+static int g_pq = 0; static DWORD g_pLast = 0; static float g_px = 0, g_py = 0;
 static void WINAPI h_V3v(const float *v) {
     bool menu = GetTickCount() - g_lastBox < 200;
+    if (menu && g_in2d && g_debug && v[2] > -12.f && v[2] < -10.f) {   // quad del puntero (z=-11): su primer vértice da la posición
+        if ((g_pq++ & 3) == 0 && (fabsf(v[0] - g_px) > 0.005f || fabsf(v[1] - g_py) > 0.005f) && GetTickCount() - g_pLast > 150) { g_px = v[0]; g_py = v[1]; g_pLast = GetTickCount(); DLog("PUNTERO %.4f %.4f", v[0], v[1]); }
+    }
     if (menu && g_in2d && g_v3vN < 80) { ++g_v3vN; DLog("V3v2d %g,%g,%g", v[0], v[1], v[2]); }
     if (menu && g_zoom2d == 4 && g_in2d) { RECT rc; if (GetClipCursor(&rc) && rc.bottom > 0) g_zk = rc.bottom / 480.f; float k = g_zk, w[3] = {v[0] * k, v[1] * k, v[2]}; r_V3v(w); return; }
     r_V3v(v);
@@ -200,17 +204,17 @@ static void PatchModule(HMODULE m, const char *name) {
             void *nw = 0; void **keep = 0;
             if (gl) {
                 if (!strcmp(fn, "glViewport")) { nw = (void *)h_Vp; keep = (void **)&r_Vp; }
-                else if (g_debug && !strcmp(fn, "glVertex2f")) { nw = (void *)h_V2; keep = (void **)&r_V2; }
-                else if (g_debug && !strcmp(fn, "glVertex3f")) { nw = (void *)h_V3; keep = (void **)&r_V3; }
+                else if (g_traza && !strcmp(fn, "glVertex2f")) { nw = (void *)h_V2; keep = (void **)&r_V2; }
+                else if (g_traza && !strcmp(fn, "glVertex3f")) { nw = (void *)h_V3; keep = (void **)&r_V3; }
                 else if (!strcmp(fn, "glScissor")) { nw = (void *)h_Sc; keep = (void **)&r_Sc; }
-                else if (g_debug && !strcmp(fn, "glFrustum")) { nw = (void *)h_Fr; keep = (void **)&r_Fr; }
-                else if (g_debug && !strcmp(fn, "glTranslatef")) { nw = (void *)h_Tr; keep = (void **)&r_Tr; }
-                else if (g_debug && !strcmp(fn, "glScalef")) { nw = (void *)h_Sca; keep = (void **)&r_Sca; }
-                else if (g_debug && !strcmp(fn, "glDrawElements")) { nw = (void *)h_DE; keep = (void **)&r_DE; }
-                else if (g_debug && !strcmp(fn, "glMatrixMode")) { nw = (void *)h_MM; keep = (void **)&r_MM; }
-                else if (g_debug && !strcmp(fn, "glVertex3fv")) { nw = (void *)h_V3v; keep = (void **)&r_V3v; }
-                else if (g_debug && !strcmp(fn, "glMultMatrixf")) { nw = (void *)h_Mu; keep = (void **)&r_Mu; }
-                else if (g_debug && !strcmp(fn, "glDrawPixels")) { nw = (void *)h_Draw; keep = (void **)&r_Draw; }
+                else if (g_traza && !strcmp(fn, "glFrustum")) { nw = (void *)h_Fr; keep = (void **)&r_Fr; }
+                else if (g_traza && !strcmp(fn, "glTranslatef")) { nw = (void *)h_Tr; keep = (void **)&r_Tr; }
+                else if (g_traza && !strcmp(fn, "glScalef")) { nw = (void *)h_Sca; keep = (void **)&r_Sca; }
+                else if (g_traza && !strcmp(fn, "glDrawElements")) { nw = (void *)h_DE; keep = (void **)&r_DE; }
+                else if (g_traza && !strcmp(fn, "glMatrixMode")) { nw = (void *)h_MM; keep = (void **)&r_MM; }
+                else if (!strcmp(fn, "glVertex3fv")) { nw = (void *)h_V3v; keep = (void **)&r_V3v; }
+                else if (g_traza && !strcmp(fn, "glMultMatrixf")) { nw = (void *)h_Mu; keep = (void **)&r_Mu; }
+                else if (g_traza && !strcmp(fn, "glDrawPixels")) { nw = (void *)h_Draw; keep = (void **)&r_Draw; }
                 else if (!strcmp(fn, "glOrtho")) { nw = (void *)h_Ortho; keep = (void **)&r_Ortho; }
             } else if (!strcmp(fn, "GetCursorPos")) { nw = (void *)h_Get; keep = (void **)&r_Get; }
             else if (!strcmp(fn, "SetCursorPos")) { nw = (void *)h_Set; keep = (void **)&r_Set; }
@@ -334,6 +338,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
         g_cursor = GetPrivateProfileIntA("PAD", "CursorSpeed", 25, ini);
         g_dead = GetPrivateProfileIntA("PAD", "DeadzonePercent", 22, ini) / 100.f;
         g_debug = GetPrivateProfileIntA("PAD", "Debug", 0, ini) != 0;
+        g_traza = GetPrivateProfileIntA("PAD", "Traza", 0, ini) != 0;
         g_menuMode = GetPrivateProfileIntA("PAD", "MenuFit", 1, ini); g_menuFit = g_menuMode != 0;
         g_zoom2d = GetPrivateProfileIntA("PAD", "Zoom2D", 4, ini);
         if (g_debug || g_menuFit) CreateThread(0, 0, Probe, 0, 0, 0);

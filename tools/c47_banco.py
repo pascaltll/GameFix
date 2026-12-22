@@ -77,7 +77,10 @@ def main():
     subprocess.Popen(["systemd-run", "--user", "--collect", "--quiet", "steam", "steam://rungameid/6900"])
     sonda = SCR / "c47-pad-sonda.log"; listo = False
     time.sleep(8)
+    relanzado = False
     while time.time() - t0 < a.espera:
+        if not relanzado and time.time() - t0 > 28 and not abierto():   # Steam a veces ignora el primer arranque tras cerrar el juego
+            subprocess.Popen(["systemd-run", "--user", "--collect", "--quiet", "steam", "steam://rungameid/6900"]); relanzado = True
         xd("key", "Escape"); time.sleep(1.5)
         if sonda.exists() and "glViewport nuevo (320,120" in sonda.read_text(errors="ignore"):
             listo = True; break
