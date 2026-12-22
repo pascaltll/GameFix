@@ -69,7 +69,7 @@ static void DLog(const char *fmt, ...) {
 }
 static void (WINAPI *r_Vp)(int, int, int, int) = 0;
 static void (WINAPI *r_Ortho)(double, double, double, double, double, double) = 0;
-static bool g_in2d = false; static DWORD g_lastBox = 0; static int g_trace = 0; static int g_zoom2d = 0; static bool g_zoomed = false;
+static float g_zk = 1.5f; static bool g_in2d = false; static DWORD g_lastBox = 0; static int g_trace = 0; static int g_zoom2d = 4; static bool g_zoomed = false;
 static int g_vpSeen[24][4]; static int g_vpN = 0; static int g_menuMode = 1; static bool g_menuFit = true;
 static void WINAPI h_Vp(int x, int y, int w, int h) {
     int ox = x, oy = y, ow = w, oh = h;
@@ -133,8 +133,8 @@ static void WINAPI h_Draw(int w, int h, unsigned fmt, unsigned ty, const void *p
 static void (WINAPI *r_V2)(float, float) = 0; static void (WINAPI *r_Sc)(int, int, int, int) = 0;
 static void (WINAPI *r_Fr)(double, double, double, double, double, double) = 0; static void (WINAPI *r_V3)(float, float, float) = 0;
 static int g_v2N = 0, g_scN = 0, g_frN = 0, g_v3N = 0;
-static void WINAPI h_V2(float x, float y) { if (GetTickCount() - g_lastBox < 200 && g_v2N < 120) { ++g_v2N; DLog("V2 %g,%g", x, y); } r_V2(x, y); }
-static void WINAPI h_V3(float x, float y, float z) { if (GetTickCount() - g_lastBox < 200 && g_v3N < 40) { ++g_v3N; DLog("V3 %g,%g,%g", x, y, z); } r_V3(x, y, z); }
+static void WINAPI h_V2(float x, float y) { if (GetTickCount() - g_lastBox < 200 && g_in2d && g_v2N < 120) { ++g_v2N; DLog("V2 %g,%g", x, y); } r_V2(x, y); }
+static void WINAPI h_V3(float x, float y, float z) { if (GetTickCount() - g_lastBox < 200 && g_in2d && g_v3N < 40) { ++g_v3N; DLog("V3 %g,%g,%g", x, y, z); } r_V3(x, y, z); }
 static void WINAPI h_Sc(int x, int y, int w, int h) {
     if (g_menuFit && g_menuMode == 2 && x == 320 && y == 120 && w == 639 && h == 479) { RECT rc; if (GetClipCursor(&rc) && rc.right > rc.left) { x = 0; y = 0; w = rc.right; h = rc.bottom; } }
     if (GetTickCount() - g_lastBox < 200 && g_scN < 40) { ++g_scN; DLog("scissor %d,%d,%d,%d", x, y, w, h); } r_Sc(x, y, w, h); }
@@ -162,8 +162,8 @@ static void WINAPI h_MM(unsigned m) { if (GetTickCount() - g_lastBox < 200 && g_
 static void (WINAPI *r_V3v)(const float *) = 0; static int g_v3vN = 0;
 static void WINAPI h_V3v(const float *v) {
     bool menu = GetTickCount() - g_lastBox < 200;
-    if (menu && g_v3vN < 60) { ++g_v3vN; DLog("V3v %g,%g,%g in2d=%d", v[0], v[1], v[2], (int)g_in2d); }
-    if (menu && g_zoom2d == 4 && g_in2d) { float k = 1.5f, w[3] = {640.f + (v[0] - 640.f) * k, 360.f + (v[1] - 360.f) * k, v[2]}; r_V3v(w); return; }
+    if (menu && g_in2d && g_v3vN < 80) { ++g_v3vN; DLog("V3v2d %g,%g,%g", v[0], v[1], v[2]); }
+    if (menu && g_zoom2d == 4 && g_in2d) { RECT rc; if (GetClipCursor(&rc) && rc.bottom > 0) g_zk = rc.bottom / 480.f; float k = g_zk, w[3] = {v[0] * k, v[1] * k, v[2]}; r_V3v(w); return; }
     r_V3v(v);
 }
 static POINT g_lastGet = {-99999, -99999};
@@ -329,7 +329,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
         g_dead = GetPrivateProfileIntA("PAD", "DeadzonePercent", 22, ini) / 100.f;
         g_debug = GetPrivateProfileIntA("PAD", "Debug", 0, ini) != 0;
         g_menuMode = GetPrivateProfileIntA("PAD", "MenuFit", 1, ini); g_menuFit = g_menuMode != 0;
-        g_zoom2d = GetPrivateProfileIntA("PAD", "Zoom2D", 0, ini);
+        g_zoom2d = GetPrivateProfileIntA("PAD", "Zoom2D", 4, ini);
         if (g_debug || g_menuFit) CreateThread(0, 0, Probe, 0, 0, 0);
         if (g_debug) CreateThread(0, 0, Orders, 0, 0, 0);
         CreateThread(0, 0, Loop, 0, 0, 0);
