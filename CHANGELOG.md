@@ -1,7 +1,7 @@
 # Changelog
 
 ## Sin publicar (dev)
-- Controles: tres disposiciones (Estándar, Sigilo, Zurdo) con textos propios en `controles/6850.json`; `tools/mando.py --mod <carpeta>` genera las imágenes para el mod (solo mando, tema claro, por disposición e idioma). Paleta de la ficha acorde con la página F10 del mod. Pruebas: 119. Sin confirmar: el funcionamiento de las disposiciones jugando.
+- Controles: tres disposiciones (Estándar, Sigilo, Zurdo) con textos propios en `controles/6850.json`; `tools/mando.py --mod <carpeta>` genera las imágenes para el mod (solo mando, tema claro, por disposición e idioma). Paleta de la ficha acorde con la página F10 del mod. Ficha de Max Payne 2 (`controles/12150.json`). La ficha usa el estilo del esquema que trae el pack de Max Payne 2: fondo gris, mando de contorno blanco, letras A/B/X/Y de colores, etiquetas en mayúsculas. Pruebas: 119. Sin confirmar: el funcionamiento de las disposiciones jugando.
 
 ## 0.13.0
 - **Ficha «Controles»**: el mando de Xbox con la acción de cada botón (LT, RT, LB, RB, A, B, X, Y, sticks, cruceta, View, Menú y los dos traseros). Botón «Controles» en la sección de GameFix de la página del juego; se abre a pantalla completa y se cierra con B. Los datos de cada juego son un JSON en `controles/<appid>.json` (textos en es/en); el primero es Hitman 2 (6850).

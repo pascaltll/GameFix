@@ -36,7 +36,7 @@ class MandoTest(unittest.TestCase):
                     s = mando.svg(d, lg, fondo)
                     ET.fromstring(s)  # XML válido
                     for v in d["botones"].values():
-                        self.assertIn(v[lg].replace("&", "&amp;"), s)
+                        self.assertIn(v[lg].upper().replace("&", "&amp;"), s)
 
     def test_texto_se_escapa(self):
         d = {"titulo": {"es": "<T>"}, "subtitulo": {"es": "a&b"}, "botones": {"A": {"es": "<x> & y"}}}
@@ -45,7 +45,7 @@ class MandoTest(unittest.TestCase):
 
     def test_sin_colores_chillones_de_la_base(self):
         s = mando.svg(mando.cargar(self.datos()[0]), "es")
-        self.assertIn(".fil4,.fil5,.fil6,.fil7{fill:#d0d0d4}", s)  # letras A/B/X/Y en gris claro
+        self.assertIn(".fil6{fill:#f1c34b}", s)  # letras A/B/X/Y de colores como en el esquema del pack
 
     def test_cabe_en_pantalla(self):
         for k, (ax, ay), lado, ly, via in mando.LLAMADAS:
@@ -54,16 +54,16 @@ class MandoTest(unittest.TestCase):
             self.assertTrue(0 < ly < mando.H, k)
 
     def test_disposiciones_cambian_textos_y_tema_claro(self):
-        d = mando.cargar(self.datos()[0])
+        d = mando.cargar(os.path.join(ROOT, "controles", "6850.json"))
         ids = [p["id"] for p in d["presets"]]
         self.assertEqual(ids, ["standard", "stealth", "southpaw"])
         est = mando.svg(mando.con_preset(d, "standard"), "es", solo=True)
         sig = mando.svg(mando.con_preset(d, "stealth"), "es", solo=True)
         self.assertNotEqual(est, sig)
-        self.assertIn("Inventario rápido", sig)
+        self.assertIn("INVENTARIO RÁPIDO", sig)
         claro = mando.svg(mando.con_preset(d, "stealth"), "es", solo=True, tema="claro")
         self.assertIn("#0d0f12", claro)
-        self.assertIn("#e6e6e6", mando.svg(d, "es", solo=True))  # el tema no se filtra a la siguiente llamada
+        self.assertIn("#ffffff", mando.svg(d, "es", solo=True))  # el tema no se filtra a la siguiente llamada
         with self.assertRaises(KeyError):
             mando.con_preset(d, "no-existe")
 

@@ -1,0 +1,70 @@
+{
+  "appid": 12150,
+  "juego": "Max Payne 2: The Fall of Max Payne",
+  "titulo": {
+    "es": "Controles",
+    "en": "Controls"
+  },
+  "subtitulo": {
+    "es": "Max Payne 2 · con el Widescreen Fix + mando (Xidi) de GameFix",
+    "en": "Max Payne 2 · with GameFix's Widescreen Fix + gamepad (Xidi)"
+  },
+  "pie": {
+    "es": "▼ leer historia · en pausa, RB carga la partida rápida",
+    "en": "▼ read story · paused: RB quick-loads"
+  },
+  "botones": {
+    "LT": {
+      "es": "Esquiva (shootdodge)",
+      "en": "Shootdodge"
+    },
+    "RT": {
+      "es": "Disparar",
+      "en": "Shoot"
+    },
+    "LB": {
+      "es": "Tiempo bala",
+      "en": "Bullet time"
+    },
+    "RB": {
+      "es": "Guardado rápido",
+      "en": "Quick save"
+    },
+    "Y": {
+      "es": "Usar / zoom",
+      "en": "Use / zoom"
+    },
+    "X": {
+      "es": "Recargar",
+      "en": "Reload"
+    },
+    "B": {
+      "es": "Analgésicos",
+      "en": "Painkillers"
+    },
+    "A": {
+      "es": "Saltar",
+      "en": "Jump"
+    },
+    "LS": {
+      "es": "Mover · pulsar: agacharse",
+      "en": "Move · click: crouch"
+    },
+    "RS": {
+      "es": "Apuntar · pulsar: golpe",
+      "en": "Aim · click: melee"
+    },
+    "DPAD": {
+      "es": "Armas ◀ ▶ · ▲ mejor",
+      "en": "Weapons ◀ ▶ · ▲ best"
+    },
+    "VIEW": {
+      "es": "Pausa",
+      "en": "Pause"
+    },
+    "MENU": {
+      "es": "Menú principal",
+      "en": "Main menu"
+    }
+  }
+}

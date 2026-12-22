@@ -8,8 +8,16 @@ from html import escape
 
 W, H = 1920, 1080
 CX, CY, K = 960, 655, 0.673                 # el centro del mando (1027.5, 1081 del SVG base) cae en (CX, CY); K = escala
-# Paleta de la página F10 del mod (casi negro, acento rojo, grises): las pantallas del mod se ven como una sola familia.
-INK, MUTED, LINE, ACC = "#e6e6e6", "#8a8a90", "#4a4a50", "#c23a3a"
+# Estilo de la ficha: el del esquema de mando que trae el pack de Max Payne 2 (ControlScheme.png): fondo gris con grano,
+# mando de contorno blanco sin relleno, letras A/B/X/Y de color y etiquetas en mayúsculas.
+GRANO = ('<defs><filter id="grano" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7"/>'
+         '<feColorMatrix type="matrix" values="0 0 0 0 .62  0 0 0 0 .62  0 0 0 0 .62  0 0 0 .22 0"/></filter></defs>'
+         '<rect width="1920" height="1080" fill="#3b3e42"/><rect width="1920" height="1080" filter="url(#grano)"/>')
+ESQUEMA = {
+    "INK": "#ffffff", "MUTED": "#d3d6da", "LINE": "#f4f4f4", "ACC": "#ffffff", "UP": True, "FONDO": GRANO,
+    "ESTILO": (".fil0,.fil1,.fil2,.fil3{fill:none}.fil4{fill:#6cc070}.fil5{fill:#e2574c}.fil6{fill:#f1c34b}.fil7{fill:#5b9bd5}"
+               ".str0,.str1,.str2{stroke:#f4f4f4;stroke-width:3.4}")}
+INK, MUTED, LINE, ACC, UP, FONDO, ESTILO = (ESQUEMA[k] for k in ("INK", "MUTED", "LINE", "ACC", "UP", "FONDO", "ESTILO"))
 SX, SY = 1027.5, 1081.0
 
 def Q(sx, sy):
@@ -27,9 +35,6 @@ LLAMADAS = [
 NOMBRE = {"es": {"DPAD": "CRUCETA", "LS": "L", "RS": "R", "VIEW": "VIEW", "MENU": "MENÚ", "BACKL": "TRASERO IZQ.", "BACKR": "TRASERO DER."},
           "en": {"DPAD": "D-PAD", "LS": "L", "RS": "R", "VIEW": "VIEW", "MENU": "MENU", "BACKL": "BACK LEFT", "BACKR": "BACK RIGHT"}}
 
-ESTILO = (".fil1{fill:#1a1a1d}.fil2{fill:#2b2b2f}.fil3{fill:#0e0e10}.fil4,.fil5,.fil6,.fil7{fill:#d0d0d4}"
-          ".str0{stroke:#a0a0a6}.str1{stroke:#4a4a50}.str2{stroke:#0a0a0b}")
-
 def base():
     t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mando_xbox_one.svg"), encoding="utf-8").read()
     inner = t[t.index('<g id="Layer_x0020_1">'):t.rindex("</svg>")]
@@ -42,6 +47,7 @@ def llamadas(b, lang):
         if clave not in b:
             continue
         t = b[clave][lang]; apx, apy = Q(ax, ay)
+        if UP: t = t.upper()
         if lado == "T":
             pts = [(apx, apy), (apx, ly + 42)]
             anc = "end" if clave == "VIEW" else "start"; tx = apx + (-12 if clave == "VIEW" else 12)
@@ -63,6 +69,7 @@ def llamadas(b, lang):
 
 def pie(d, lang):
     t = d.get("pie", {}).get(lang)
+    if t and UP: t = t.upper()
     return f'<text x="960" y="1030" text-anchor="middle" font-size="24" letter-spacing="1" fill="{MUTED}">{escape(t)}</text>' if t else ""
 
 SOLO = (40, 172, 1860, 818)  # recuadro (x, y, ancho, alto) que contiene mando y etiquetas, para la pantalla del mod
@@ -77,8 +84,8 @@ def con_preset(d, preset):
     o = dict(d); o["botones"] = {**d["botones"], **p.get("botones", {})}
     return o
 
-CLARO = {  # para el panel claro y translúcido del menú del juego: tinta oscura, mando oscuro
-    "INK": "#0d0f12", "MUTED": "#2e3540", "LINE": "#232932", "ACC": "#14171c",
+CLARO = {  # para el panel claro del menú del juego: tinta oscura, mando oscuro relleno
+    "UP": False, "FONDO": "", "INK": "#0d0f12", "MUTED": "#2e3540", "LINE": "#232932", "ACC": "#14171c",
     "ESTILO": (".fil1{fill:#262a31}.fil2{fill:#3a3f48}.fil3{fill:#101216}.fil4,.fil5,.fil6,.fil7{fill:#e6eaf0}"
                ".str0{stroke:#9aa3b0}.str1{stroke:#6c7482}.str2{stroke:#0a0b0d}")}
 
@@ -92,7 +99,7 @@ def svg(d, lang="es", fondo="transparente", solo=False, tema=None):
     return _svg(d, lang, fondo, solo)
 
 def _svg(d, lang, fondo, solo):
-    bg = '<rect width="1920" height="1080" fill="#0e0e10" fill-opacity="0.97"/>' if fondo == "oscuro" else ""
+    bg = FONDO if fondo == "oscuro" else ""
     if solo:
         x, y, w, h = SOLO
         return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {w} {h}" width="{w}" height="{h}" font-family="DejaVu Sans, Noto Sans, Arial, sans-serif">
