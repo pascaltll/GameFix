@@ -6,33 +6,33 @@
     "en": "Controls"
   },
   "subtitulo": {
-    "es": "Max Payne · con el Widescreen Fix + mando (Xidi) de GameFix",
-    "en": "Max Payne · with GameFix's Widescreen Fix + gamepad (Xidi)"
+    "es": "Max Payne · reparto al estilo Max Payne 3",
+    "en": "Max Payne · Max Payne 3-style layout"
   },
   "pie": {
-    "es": "▼ leer historia · en pausa, RB carga la partida rápida",
-    "en": "▼ read story · paused: RB quick-loads"
+    "es": "Cruceta: ▲ pistolas · ▶ escopetas · ▼ automáticas · ◀ granadas · Max empieza sin arma",
+    "en": "D-pad: ▲ handguns · ▶ shotguns · ▼ automatics · ◀ grenades · Max starts unarmed"
   },
   "botones": {
     "LT": {
-      "es": "Esquiva (shootdodge)",
-      "en": "Shootdodge"
+      "es": "Tiempo bala · esquiva",
+      "en": "Bullet time · shootdodge"
     },
     "RT": {
       "es": "Disparar",
       "en": "Shoot"
     },
     "LB": {
-      "es": "Tiempo bala",
-      "en": "Bullet time"
+      "es": "Arma anterior",
+      "en": "Previous weapon"
     },
     "RB": {
-      "es": "Guardado rápido",
-      "en": "Quick save"
+      "es": "Arma siguiente",
+      "en": "Next weapon"
     },
     "Y": {
-      "es": "Usar",
-      "en": "Use"
+      "es": "Usar · zoom",
+      "en": "Use · zoom"
     },
     "X": {
       "es": "Recargar",
@@ -51,20 +51,20 @@
       "en": "Move · click: crouch"
     },
     "RS": {
-      "es": "Apuntar · pulsar: zoom",
-      "en": "Aim · click: zoom"
+      "es": "Apuntar y cámara",
+      "en": "Aim and camera"
     },
     "DPAD": {
-      "es": "Armas ◀ ▶ · ▲ objetivos",
-      "en": "Weapons ◀ ▶ · ▲ objectives"
+      "es": "Tipo de arma ▲ ▶ ▼ ◀",
+      "en": "Weapon type ▲ ▶ ▼ ◀"
     },
     "VIEW": {
-      "es": "Pausa",
-      "en": "Pause"
+      "es": "Guardado rápido",
+      "en": "Quick save"
     },
     "MENU": {
-      "es": "Menú principal",
-      "en": "Main menu"
+      "es": "Menú",
+      "en": "Menu"
     }
   }
 }
