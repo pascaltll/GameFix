@@ -1,0 +1,30 @@
+{
+  "id": "mp1-invertir-y",
+  "name": "Invertir el eje Y del stick (apuntar al revés)",
+  "game": "Max Payne",
+  "appid": 12140,
+  "detect": [
+    "maxpayne.exe"
+  ],
+  "category": "controles",
+  "requires": [
+    "mp1-widescreenfix"
+  ],
+  "description": "Invierte la mirada vertical con el stick derecho: arriba mira abajo, como en los juegos de vuelo o algunos shooters. Es el ajuste «Invert Joystick» del propio juego.",
+  "notes": "Escribe «Invert Joystick=1» en el settings.ini del juego (el juego guarda sus ajustes ahí gracias al Widescreen Fix de GameFix). Sin confirmar si invierte solo el eje vertical o también el horizontal; el juego no lo muestra en sus menús.",
+  "ini": [
+    {
+      "file": "@wine/Documents/Max Payne Savegames/settings.ini",
+      "section": "Input Settings",
+      "key": "Invert Joystick",
+      "value": "1"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "La clave existe en el settings.ini del juego (vale 0 por defecto). Sin probar con el mando."
+  }
+}
