@@ -7,7 +7,10 @@
 // Opciones en scripts/c47-pad.ini. No registra nunca lo que se pulsa: solo una línea al arrancar y otra al cambiar de modo.
 #include <windows.h>
 #include <math.h>
+#include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
+#include <tlhelp32.h>
 
 struct XPad { WORD b; BYTE lt, rt; SHORT lx, ly, rx, ry; };
 struct XState { DWORD pk; XPad g; };
@@ -15,8 +18,9 @@ typedef DWORD (WINAPI *GetStateFn)(DWORD, XState *);
 
 static GetStateFn g_get = 0;
 static char g_dir[MAX_PATH];
-static float g_look = 14.f, g_cursor = 9.f, g_dead = 0.22f;
+static float g_look = 14.f, g_cursor = 25.f, g_dead = 0.22f;
 static bool g_menu = true;
+static float g_cx = 640.f, g_cy = 360.f; static int g_w = 1280, g_h = 720;
 
 static void Log(const char *fmt, const char *s = "") {
     char p[MAX_PATH]; snprintf(p, sizeof p, "%sc47-pad.log", g_dir);
@@ -48,6 +52,94 @@ static void Stick(SHORT sx, SHORT sy, float &ox, float &oy) {
     k = k * k / m; ox = x * k; oy = y * k;
 }
 
+
+// ---- Sonda del puntero: engancha GetCursorPos / SetCursorPos / ClipCursor / ShowCursor en la tabla de importaciones de cada módulo ----
+// Solo con Debug=1 en c47-pad.ini. Registra (con tope) qué pide el juego, no entradas del usuario.
+static bool g_debug = false;
+static volatile LONG g_nlog = 0;
+static BOOL (WINAPI *r_Get)(LPPOINT) = 0; static BOOL (WINAPI *r_Set)(int, int) = 0;
+static BOOL (WINAPI *r_Clip)(const RECT *) = 0; static int (WINAPI *r_Show)(BOOL) = 0;
+static void DLog(const char *fmt, ...) {
+    if (InterlockedIncrement(&g_nlog) > 600) return;
+    char p[MAX_PATH]; snprintf(p, sizeof p, "%sc47-pad-sonda.log", g_dir);
+    FILE *f = fopen(p, "a"); if (!f) return;
+    fprintf(f, "%lu ", (unsigned long)GetTickCount()); va_list a; va_start(a, fmt); vfprintf(f, fmt, a); va_end(a); fputc('\n', f); fclose(f);
+}
+static POINT g_lastGet = {-99999, -99999};
+static BOOL WINAPI h_Get(LPPOINT pt) {
+    BOOL r = r_Get(pt);
+    if (r && pt && (pt->x != g_lastGet.x || pt->y != g_lastGet.y)) { g_lastGet = *pt; DLog("GetCursorPos -> %ld,%ld", pt->x, pt->y); }
+    return r;
+}
+static BOOL WINAPI h_Set(int x, int y) { DLog("SetCursorPos(%d,%d)", x, y); return r_Set(x, y); }
+static BOOL WINAPI h_Clip(const RECT *r) {
+    if (r) DLog("ClipCursor(%ld,%ld,%ld,%ld)", r->left, r->top, r->right, r->bottom); else DLog("ClipCursor(NULL)");
+    return r_Clip(r);
+}
+static int WINAPI h_Show(BOOL s) { DLog("ShowCursor(%d)", (int)s); return r_Show(s); }
+
+static void PatchModule(HMODULE m, const char *name) {
+    BYTE *b = (BYTE *)m; IMAGE_DOS_HEADER *dh = (IMAGE_DOS_HEADER *)b; if (dh->e_magic != IMAGE_DOS_SIGNATURE) return;
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(b + dh->e_lfanew);
+    DWORD rva = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress; if (!rva) return;
+    for (IMAGE_IMPORT_DESCRIPTOR *d = (IMAGE_IMPORT_DESCRIPTOR *)(b + rva); d->Name; ++d) {
+        if (_stricmp((char *)(b + d->Name), "USER32.dll") != 0) continue;
+        IMAGE_THUNK_DATA *ot = (IMAGE_THUNK_DATA *)(b + (d->OriginalFirstThunk ? d->OriginalFirstThunk : d->FirstThunk));
+        IMAGE_THUNK_DATA *ft = (IMAGE_THUNK_DATA *)(b + d->FirstThunk);
+        for (; ot->u1.AddressOfData; ++ot, ++ft) {
+            if (IMAGE_SNAP_BY_ORDINAL(ot->u1.Ordinal)) continue;
+            const char *fn = (const char *)((IMAGE_IMPORT_BY_NAME *)(b + ot->u1.AddressOfData))->Name;
+            void *nw = 0; void **keep = 0;
+            if (!strcmp(fn, "GetCursorPos")) { nw = (void *)h_Get; keep = (void **)&r_Get; }
+            else if (!strcmp(fn, "SetCursorPos")) { nw = (void *)h_Set; keep = (void **)&r_Set; }
+            else if (!strcmp(fn, "ClipCursor")) { nw = (void *)h_Clip; keep = (void **)&r_Clip; }
+            else if (!strcmp(fn, "ShowCursor")) { nw = (void *)h_Show; keep = (void **)&r_Show; }
+            if (!nw || (void *)ft->u1.Function == nw) continue;
+            DWORD old; if (!VirtualProtect(&ft->u1.Function, sizeof(void *), PAGE_READWRITE, &old)) continue;
+            if (!*keep) *keep = (void *)ft->u1.Function;
+            ft->u1.Function = (ULONG_PTR)nw; VirtualProtect(&ft->u1.Function, sizeof(void *), old, &old);
+            DLog("enganchado %s en %s", fn, name);
+        }
+    }
+}
+static DWORD WINAPI Probe(LPVOID) {
+    HMODULE self = 0; GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)&Probe, &self);
+    for (int i = 0; i < 240; ++i) {   // 2 minutos: los módulos del juego se cargan por etapas
+        HANDLE sn = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, GetCurrentProcessId());
+        if (sn != INVALID_HANDLE_VALUE) {
+            MODULEENTRY32 me; me.dwSize = sizeof me;
+            for (BOOL ok = Module32First(sn, &me); ok; ok = Module32Next(sn, &me)) {
+                if (me.hModule == self) continue;
+                char *base = strrchr(me.szModule, '\\'); (void)base;
+                PatchModule(me.hModule, me.szModule);
+            }
+            CloseHandle(sn);
+        }
+        Sleep(500);
+    }
+    return 0;
+}
+
+
+// Solo Debug=1: lee órdenes de prueba de scripts/c47-pad-orden.txt ("mover x y", "clic", "tecla sc") para probar sin mando.
+static DWORD WINAPI Orders(LPVOID) {
+    char p[MAX_PATH]; snprintf(p, sizeof p, "%sc47-pad-orden.txt", g_dir);
+    for (;;) {
+        Sleep(300);
+        FILE *f = fopen(p, "r"); if (!f) continue;
+        char line[128]; char buf[16][128]; int n = 0;
+        while (n < 16 && fgets(line, sizeof line, f)) snprintf(buf[n++], 128, "%s", line);
+        fclose(f); remove(p);
+        for (int i = 0; i < n; ++i) {
+            int a = 0, b = 0;
+            if (sscanf(buf[i], "mover %d %d", &a, &b) == 2) { SetCursorPos(a, b); DLog("orden mover %d,%d", a, b); }
+            else if (!strncmp(buf[i], "clic", 4)) { Mouse(MOUSEEVENTF_LEFTDOWN); Sleep(80); Mouse(MOUSEEVENTF_LEFTUP); DLog("orden clic"); }
+            else if (sscanf(buf[i], "tecla %d", &a) == 1) { Key((WORD)a, true); Sleep(60); Key((WORD)a, false); DLog("orden tecla %d", a); }
+            Sleep(250);
+        }
+    }
+}
+
 static DWORD WINAPI Loop(LPVOID) {
     HMODULE x = 0; const char *names[] = {"xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll"};
     for (int tries = 0; tries < 200 && !x; ++tries) {
@@ -63,6 +155,7 @@ static DWORD WINAPI Loop(LPVOID) {
         XState st = {};
         if (g_get(0, &st) != 0) { if (connected) { connected = false; } Sleep(250); continue; }
         if (!connected) { connected = true; Log("c47-pad: mando detectado"); }
+        { static DWORD lastS = 0; if (g_debug && (abs(st.g.lx) > 8000 || abs(st.g.ly) > 8000 || st.g.b) && GetTickCount() - lastS > 700) { lastS = GetTickCount(); DLog("mando lx=%d ly=%d b=%x", st.g.lx, st.g.ly, st.g.b); } }
         const XPad &p = st.g; auto B = [&](WORD m) { return (p.b & m) != 0; };
         if (B(0x20) && !(prev & 0x20)) {  // Back/Ver: cambia de modo
             g_menu = !g_menu;
@@ -73,6 +166,8 @@ static DWORD WINAPI Loop(LPVOID) {
         if (g_menu) {
             // cursor: cualquiera de los dos sticks
             float cx = lx + rx, cy = ly + ry;
+            // El juego recentra el cursor en (640,360) tras cada movimiento y toma la diferencia (visto con la sonda):
+            // solo vale el movimiento relativo; la ganancia del puntero es del juego, de ahí CursorSpeed alto.
             LONG dx = (LONG)lroundf(cx * g_cursor), dy = (LONG)lroundf(-cy * g_cursor);
             if (dx || dy) Mouse(MOUSEEVENTF_MOVE, dx, dy);
             FollowBtn(aL, B(0x1000) || p.rt > 128, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP);
@@ -110,8 +205,10 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
         char ini[MAX_PATH]; snprintf(ini, sizeof ini, "%sc47-pad.ini", g_dir);
         if (GetPrivateProfileIntA("PAD", "Enabled", 1, ini) == 0) return TRUE;
         g_look = GetPrivateProfileIntA("PAD", "LookSpeed", 14, ini);
-        g_cursor = GetPrivateProfileIntA("PAD", "CursorSpeed", 9, ini);
+        g_cursor = GetPrivateProfileIntA("PAD", "CursorSpeed", 25, ini);
         g_dead = GetPrivateProfileIntA("PAD", "DeadzonePercent", 22, ini) / 100.f;
+        g_debug = GetPrivateProfileIntA("PAD", "Debug", 0, ini) != 0;
+        if (g_debug) { CreateThread(0, 0, Probe, 0, 0, 0); CreateThread(0, 0, Orders, 0, 0, 0); }
         CreateThread(0, 0, Loop, 0, 0, 0);
     }
     return TRUE;
