@@ -23,7 +23,7 @@ if _home:
         if not os.environ.get(var, "").startswith(_home):
             os.environ[var] = os.path.join(_home, sub)
 
-from gamefix import __version__, clouds, engine, mods, paths, saves, sources, steam  # noqa: E402
+from gamefix import __version__, clouds, engine, mods, paths, progress, saves, sources, steam  # noqa: E402
 
 
 def _row(r: dict) -> dict:
@@ -294,6 +294,9 @@ class Plugin:
 
     async def nube_traer(self, name: str) -> dict:
         return await asyncio.to_thread(_save_call, clouds.sync_down, name, os.path.join(paths.data_dir(), "partidas"))
+
+    async def descargas(self) -> list:
+        return progress.snapshot()
 
     async def log(self, text: str) -> None:
         paths.log("panel:", str(text)[:300])

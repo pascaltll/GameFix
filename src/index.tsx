@@ -2,6 +2,7 @@
 // Deshacer). Antes de cambiar nada se pide una prueba al backend y se enseña qué va a pasar en un diálogo de confirmación.
 // 0.3.0: además, una sección en la página de cada juego de Steam con receta (gamepage.tsx).
 import { definePlugin, routerHook, toaster } from "@decky/api";
+import { DownloadCard } from "./dlcard";
 import { ButtonItem, PanelSection, PanelSectionRow, staticClasses } from "@decky/ui";
 import { useCallback, useEffect, useState } from "react";
 import { FaWrench } from "react-icons/fa";
@@ -84,11 +85,12 @@ export default definePlugin(() => {
   const uninstall = installGamePage(routerHook);
   const stopSaves = watchGameExits();
   routerHook.addRoute(PAGE_ROUTE, GameFixPage, { exact: true });
+  routerHook.addGlobalComponent("gamefix-descargas", DownloadCard);
   return {
   name: "GameFix",
   titleView: <div className={staticClasses.Title}>GameFix</div>,
   content: <Content />,
   icon: <FaWrench />,
-  onDismount() { uninstall(); stopSaves(); routerHook.removeRoute(PAGE_ROUTE); },
+  onDismount() { uninstall(); stopSaves(); routerHook.removeRoute(PAGE_ROUTE); routerHook.removeGlobalComponent("gamefix-descargas"); },
   };
 });

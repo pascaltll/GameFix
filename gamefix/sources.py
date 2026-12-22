@@ -10,7 +10,7 @@ import os
 import shutil
 import urllib.request
 
-from . import paths
+from . import paths, progress
 
 MAX_BYTES = 512 * 1024 * 1024
 UA = "GameFix (QAM app)"
@@ -125,14 +125,21 @@ def github_release(repo: str, pattern: str, tag: str = "", offline_ok: bool = Tr
             raise SourceError("Archivo demasiado grande: %s" % a["name"])
         tmp = dest + ".part"
         paths.log("descargando", a["browser_download_url"])
-        with _get(a["browser_download_url"], timeout=60) as r, open(tmp, "wb") as fh:
-            n = 0
-            for b in iter(lambda: r.read(1 << 16), b""):
-                n += len(b)
-                if n > MAX_BYTES:
-                    raise SourceError("Descarga demasiado grande")
-                fh.write(b)
-        os.replace(tmp, dest)
+        jid = progress.start(a["name"], "GitHub", int(a.get("size") or 0))
+        try:
+            with _get(a["browser_download_url"], timeout=60) as r, open(tmp, "wb") as fh:
+                n = 0
+                for b in iter(lambda: r.read(1 << 16), b""):
+                    n += len(b)
+                    if n > MAX_BYTES:
+                        raise SourceError("Descarga demasiado grande")
+                    fh.write(b)
+                    progress.update(jid, n)
+            os.replace(tmp, dest)
+        except BaseException as e:  # noqa: BLE001 — se informa y se vuelve a lanzar
+            progress.finish(jid, str(e) or type(e).__name__)
+            raise
+        progress.finish(jid)
     h = sha256(dest)
     if key in lock and lock[key] != h:
         bad = dest + ".no-coincide"
@@ -174,14 +181,25 @@ def download_url(url: str, want: str, version: str = "") -> dict:
     if not (os.path.isfile(dest) and sha256(dest) == want):
         tmp = dest + ".part"
         paths.log("descargando", url)
-        with _get(url, timeout=60, pinned=True) as r, open(tmp, "wb") as fh:
-            n = 0
-            for b in iter(lambda: r.read(1 << 16), b""):
-                n += len(b)
-                if n > MAX_BYTES:
-                    raise SourceError("Descarga demasiado grande")
-                fh.write(b)
-        os.replace(tmp, dest)
+        jid = progress.start(os.path.basename(dest), url.split("/")[2])
+        try:
+            with _get(url, timeout=60, pinned=True) as r, open(tmp, "wb") as fh:
+                try:
+                    progress.update(jid, 0, int(r.headers.get("Content-Length") or 0))
+                except (TypeError, ValueError):
+                    pass
+                n = 0
+                for b in iter(lambda: r.read(1 << 16), b""):
+                    n += len(b)
+                    if n > MAX_BYTES:
+                        raise SourceError("Descarga demasiado grande")
+                    fh.write(b)
+                    progress.update(jid, n)
+            os.replace(tmp, dest)
+        except BaseException as e:  # noqa: BLE001
+            progress.finish(jid, str(e) or type(e).__name__)
+            raise
+        progress.finish(jid)
     h = sha256(dest)
     if h != want:
         bad = dest + ".no-coincide"

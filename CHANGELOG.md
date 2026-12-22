@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+- **Tarjeta de descarga**: mientras GameFix baja un mod o arreglo (GitHub o URL con hash), aparece un aviso discreto abajo a la derecha con el nombre, el porcentaje, la velocidad y el tiempo restante, y queda unos segundos al terminar («Descarga completa» o «Falló: …»). Es un componente global de Decky (`routerHook.addGlobalComponent`), idea tomada del servicio local de catálogo. Sin descargas no dibuja nada y consulta cada 2,5 s; con descargas, cada 1 s.
+- Nuevo `gamefix/progress.py` (registro en memoria, sin datos personales) y callable `descargas`.
+- Receta nueva `mp2-widescreenfix` (Max Payne 2): pantalla ancha + mando (Xidi) + audio OpenAL, con `-nodialog`.
+- Pruebas: 106. Sin confirmar en la Ally: el dibujo de la tarjeta (hace falta instalar con `tools/instalar.sh`).
+
 ## 0.11.2
 - Lectores a prueba de datos mal formados: una ficha de Forgeinator corrupta (`paths`/`exclude` que no son listas, `saves` de otro tipo) ya no rompe la pantalla de partidas, y una respuesta rara de LibertyCity (resultados que no son objetos, `downloads` no numérico) ya no tumba la búsqueda de mods; solo da el error controlado.
 - Comprobado contra Forgeinator 3.77: ven exactamente las mismas partidas en los 21 juegos de la tabla.
