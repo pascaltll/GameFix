@@ -1,0 +1,40 @@
+{
+  "appid": 12150,
+  "game": "Max Payne 2: The Fall of Max Payne",
+  "detect": [
+    "maxpayne2.exe"
+  ],
+  "requires": [
+    "mp2-widescreenfix"
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Comprobado: el juego lee Display Width/Height del settings.ini (1280x720 puesto a mano en el registro dio una captura de 1280x720). Sin confirmar a mano: el efecto de estas opciones editando el settings.ini."
+  },
+  "id": "mp2-res-1080p",
+  "name": "Resolución 1920×1080 (por defecto)",
+  "category": "rendimiento",
+  "description": "Pone la resolución de Max Payne 2 en 1920x1080 (el juego la lee de su settings.ini). Gamescope la escala a la pantalla: en la Ally o el televisor se ve igual de entera, más ligera si es menor. Hay que cerrar el juego para aplicarla.",
+  "notes": "Necesita el Widescreen Fix de GameFix (activa WriteSettingsToFile para que el juego guarde sus ajustes en un archivo editable) y haber arrancado el juego una vez. Solo una resolución a la vez.",
+  "ini": [
+    {
+      "file": "@wine/Documents/Max Payne 2 Savegames/settings.ini",
+      "section": "Video Settings",
+      "key": "Display Width",
+      "value": "1920"
+    },
+    {
+      "file": "@wine/Documents/Max Payne 2 Savegames/settings.ini",
+      "section": "Video Settings",
+      "key": "Display Height",
+      "value": "1080"
+    }
+  ],
+  "conflicts": [
+    "mp2-res-900p",
+    "mp2-res-720p"
+  ]
+}

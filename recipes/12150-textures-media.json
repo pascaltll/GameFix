@@ -1,0 +1,33 @@
+{
+  "appid": 12150,
+  "game": "Max Payne 2: The Fall of Max Payne",
+  "detect": [
+    "maxpayne2.exe"
+  ],
+  "requires": [
+    "mp2-widescreenfix"
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Comprobado: el juego lee Display Width/Height del settings.ini (1280x720 puesto a mano en el registro dio una captura de 1280x720). Sin confirmar a mano: el efecto de estas opciones editando el settings.ini."
+  },
+  "id": "mp2-textures-media",
+  "name": "Texturas medias",
+  "category": "rendimiento",
+  "description": "Baja la resolución de las texturas de Max Payne 2 (medias) para ir más ligero con la batería. La opción por defecto del juego es la alta.",
+  "notes": "Valores del juego: TextureResolution 2 = alta (por defecto), 1 = media, 0 = baja: es lo que se deduce de su diálogo de arranque, sin confirmar a mano. Solo una opción a la vez.",
+  "ini": [
+    {
+      "file": "@wine/Documents/Max Payne 2 Savegames/settings.ini",
+      "section": "Advanced Settings",
+      "key": "TextureResolution",
+      "value": "1"
+    }
+  ],
+  "conflicts": [
+    "mp2-textures-baja"
+  ]
+}

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Sin publicar (dev)
+- Motor: las entradas `ini` admiten rutas «@wine/…», dentro del prefijo de Wine del juego (`compatdata/<appid>/pfx/drive_c/users/steamuser/`). Max Payne 2: recetas de resolución (1080p, 900p, 720p) y texturas (media, baja), excluyentes entre sí; la del Widescreen Fix activa `WriteSettingsToFile`. Probado en la Ally: 720p aplicado → captura de 1280×720; deshacer devuelve 1920×1080. Sin confirmar: el efecto visual de las texturas.
 - Controles: tres disposiciones (Estándar, Sigilo, Zurdo) con textos propios en `controles/6850.json`; `tools/mando.py --mod <carpeta>` genera las imágenes para el mod (solo mando, tema claro, por disposición e idioma). Paleta de la ficha acorde con la página F10 del mod. Ficha de Max Payne 2 (`controles/12150.json`). La ficha usa el estilo del esquema que trae el pack de Max Payne 2: fondo gris, mando de contorno blanco, letras A/B/X/Y de colores, etiquetas en mayúsculas. Pruebas: 119. Sin confirmar: el funcionamiento de las disposiciones jugando.
 
 ## 0.13.0

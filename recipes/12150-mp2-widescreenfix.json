@@ -7,7 +7,7 @@
     "maxpayne2.exe"
   ],
   "description": "Pantalla ancha 16:9 sin estirar (HUD y menús), FOV ajustable, bordes de cinemáticas, soporte de mando con esquema de consola (Xidi: gatillos, stick derecho para apuntar, Start para el menú) y audio por OpenAL (DSOAL, con los efectos EAX del juego). Trae Ultimate ASI Loader, que carga los demás mods de scripts/. ThirteenAG (MIT).",
-  "notes": "Proton ignora los DLL de la carpeta del juego si no se le dice: GameFix pone WINEDLLOVERRIDES y lo quita al deshacer. «-nodialog» salta el diálogo de configuración del juego (si no, hay que pulsar «Play» con el ratón); con él el juego no lee bien AA, filtrado de texturas ni profundidad de color (arreglo: c6-dev/mp2fix, pero usa dsound.dll/dinput.dll, nombres que este pack ya ocupa: sin resolver). El esquema de mando está en scripts/ControlScheme.png. Si usas también el mod «Max Payne Xinput» de Nexus (doinks) se pisan: usa uno solo.",
+  "notes": "Proton ignora los DLL de la carpeta del juego si no se le dice: GameFix pone WINEDLLOVERRIDES y lo quita al deshacer. «-nodialog» salta el diálogo de configuración del juego (si no, hay que pulsar «Play» con el ratón); con él el juego no lee bien AA, filtrado de texturas ni profundidad de color (arreglo: c6-dev/mp2fix, pero usa dsound.dll/dinput.dll, nombres que este pack ya ocupa: sin resolver). El esquema de mando está en scripts/ControlScheme.png. Si usas también el mod «Max Payne Xinput» de Nexus (doinks) se pisan: usa uno solo. «WriteSettingsToFile=1» hace que el juego guarde sus ajustes (resolución, texturas, controles) en Documents/Max Payne 2 Savegames/settings.ini en vez del registro, para que GameFix pueda cambiarlos.",
   "links": [
     "https://github.com/ThirteenAG/WidescreenFixesPack/releases/tag/mp2"
   ],
@@ -49,5 +49,13 @@
     "device": "ROG Ally (Bazzite)",
     "game_version": "Steam",
     "notes": "Comprobado: arranca directo con -nodialog y se cargan el cargador de ASI, el fix de pantalla ancha, DSOAL y Xidi (mapas de memoria del proceso). Sin confirmar a mano: controles, 16:9 y sonido en la partida."
-  }
+  },
+  "ini": [
+    {
+      "file": "scripts/MaxPayne2.WidescreenFix.ini",
+      "section": "MISC",
+      "key": "WriteSettingsToFile",
+      "value": "1"
+    }
+  ]
 }

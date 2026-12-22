@@ -139,6 +139,19 @@ def resolve_vars(recipe: dict, game_dir: str) -> dict:
     return out
 
 
+def wine_root(game_dir: str, appid) -> str:
+    """Carpeta del usuario dentro del prefijo de Wine/Proton del juego (donde guardan sus ajustes muchos juegos de Windows)."""
+    return os.path.join(game_dir.split("/steamapps/common/")[0], "steamapps", "compatdata", str(appid), "pfx",
+                        "drive_c", "users", "steamuser")
+
+
+def abs_path(game_dir: str, rel: str, appid) -> str:
+    """Ruta real de un archivo de la receta: relativa a la carpeta del juego, o «@wine/…» dentro del prefijo de Wine."""
+    if rel.startswith("@wine/"):
+        return os.path.join(wine_root(game_dir, appid), rel[len("@wine/"):])
+    return os.path.join(game_dir, rel)
+
+
 def _safe_rel(p: str) -> str:
     p = p.replace("\\", "/").lstrip("/")
     parts = [x for x in p.split("/") if x not in ("", ".")]
@@ -243,7 +256,7 @@ def _apply_ini(recipe, gd, plan, files, prev, bdir, report, dry_run):
     texts = {}
     for e in edits:
         rel = _safe_rel(str(e["file"]).format(**vars_))
-        dst = os.path.join(gd, rel)
+        dst = abs_path(gd, rel, recipe.get("appid"))
         if rel not in texts:
             if dry_run and rel in planned:
                 texts[rel] = ini.read(planned[rel])
@@ -266,7 +279,7 @@ def _apply_ini(recipe, gd, plan, files, prev, bdir, report, dry_run):
     if dry_run:
         return log
     for rel, text in texts.items():
-        dst = os.path.join(gd, rel)
+        dst = abs_path(gd, rel, recipe.get("appid"))
         if not any(c["file"] == rel for c in report["ini_changes"]):
             continue
         entry = by_path.get(rel)
@@ -290,7 +303,7 @@ def _apply_ini(recipe, gd, plan, files, prev, bdir, report, dry_run):
     # los .ini ya con los valores pedidos también se anotan con su hash actual (para «modificado»)
     for rel in texts:
         if rel in by_path and not by_path[rel]["sha256"]:
-            by_path[rel]["sha256"] = sources.sha256(os.path.join(gd, rel))
+            by_path[rel]["sha256"] = sources.sha256(abs_path(gd, rel, recipe.get("appid")))
     return log
 
 
@@ -385,7 +398,7 @@ def undo(recipe: dict, dry_run: bool = False) -> dict:
         ini.write(dst, text, like=dst)
 
     for f in rec["files"]:
-        dst = os.path.join(gd, f["path"])
+        dst = abs_path(gd, f["path"], recipe.get("appid"))
         cur = sources.sha256(dst) if os.path.isfile(dst) else None
         if f.get("ini") and cur is not None and cur != f["sha256"]:
             # .ini del juego que tocaste después: solo vuelven nuestras claves; lo demás que cambiaste se queda
@@ -447,7 +460,7 @@ def _ini_present(recipe: dict, game_dir: str) -> bool:
     try:
         vars_ = resolve_vars(recipe, game_dir)
         for e in recipe.get("ini") or []:
-            p = os.path.join(game_dir, _safe_rel(str(e["file"]).format(**vars_)))
+            p = abs_path(game_dir, _safe_rel(str(e["file"]).format(**vars_)), recipe.get("appid"))
             if not os.path.isfile(p) or ini.get(ini.read(p), str(e.get("section", "")), str(e["key"])) != str(e["value"]).format(**vars_):
                 return False
         return True
@@ -522,8 +535,8 @@ def status(recipe: dict) -> dict:
         out["game_dir"] = g["dir"]
     if rec:
         bad = [f["path"] for f in rec["files"]
-               if not os.path.isfile(os.path.join(rec["game_dir"], f["path"]))
-               or sources.sha256(os.path.join(rec["game_dir"], f["path"])) != f["sha256"]]
+               if not os.path.isfile(abs_path(rec["game_dir"], f["path"], recipe.get("appid")))
+               or sources.sha256(abs_path(rec["game_dir"], f["path"], recipe.get("appid"))) != f["sha256"]]
         out["state"] = "modificado" if bad else "aplicado"
         out["changed"] = bad
         out["version"] = rec.get("version", "")
