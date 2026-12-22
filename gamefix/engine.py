@@ -14,6 +14,7 @@ import os
 import shutil
 import tempfile
 import time
+import hashlib
 import subprocess
 import zipfile
 
@@ -295,9 +296,10 @@ def locate(recipe: dict) -> dict:
 
 
 def _patch_errors(e) -> list:
-    """Puro (probado): errores de una entrada «patch» ({file, offset, expect, replace}; bytes en hexadecimal)."""
-    if not isinstance(e, dict) or not all(k in e for k in ("file", "offset", "expect", "replace")):
-        return ["hacen falta «file», «offset», «expect» y «replace»"]
+    """Puro (probado): errores de una entrada «patch». Dos formas: {file, offset, expect, replace} (bytes en hexadecimal) o
+    {file, offset, length, expect_sha256, replace}, que no guarda bytes del original (solo su huella)."""
+    if not isinstance(e, dict) or not all(k in e for k in ("file", "offset", "replace")) or not ("expect" in e or "expect_sha256" in e):
+        return ["hacen falta «file», «offset», «replace» y «expect» (o «expect_sha256» con «length»)"]
     errs = []
     f = str(e["file"])
     if f.startswith("/") or f.startswith("@") or ".." in f.replace("\\", "/").split("/"):
@@ -309,18 +311,29 @@ def _patch_errors(e) -> list:
     except ValueError:
         errs.append("«offset» no es un número (usa 0x… o decimal)")
     try:
-        a, b = bytes.fromhex(str(e["expect"])), bytes.fromhex(str(e["replace"]))
-        if not a or len(a) != len(b):
-            errs.append("«expect» y «replace» deben tener los mismos bytes (y no estar vacíos)")
-        elif a == b:
-            errs.append("«expect» y «replace» son iguales")
-    except ValueError:
-        errs.append("«expect» y «replace» deben ser hexadecimal")
+        b = bytes.fromhex(str(e["replace"]))
+        if "expect" in e:
+            a = bytes.fromhex(str(e["expect"]))
+            if not a or len(a) != len(b):
+                errs.append("«expect» y «replace» deben tener los mismos bytes (y no estar vacíos)")
+            elif a == b:
+                errs.append("«expect» y «replace» son iguales")
+        else:
+            h = str(e["expect_sha256"]).lower()
+            if len(h) != 64 or any(c not in "0123456789abcdef" for c in h):
+                errs.append("«expect_sha256» debe ser un SHA-256 en hexadecimal")
+            if int(e.get("length", -1)) != len(b) or not b:
+                errs.append("«length» debe ser igual a los bytes de «replace»")
+    except (ValueError, TypeError):
+        errs.append("«expect», «replace» y «length» no son válidos (hexadecimal / número)")
     return errs
 
 
 def _patch_bytes(e) -> tuple:
-    return int(str(e["offset"]), 0), bytes.fromhex(str(e["expect"])), bytes.fromhex(str(e["replace"]))
+    """(desplazamiento, bytes originales o None, bytes nuevos, huella SHA-256 de los originales o None)."""
+    exp = bytes.fromhex(str(e["expect"])) if "expect" in e else None
+    sha = str(e["expect_sha256"]).lower() if "expect_sha256" in e else None
+    return int(str(e["offset"]), 0), exp, bytes.fromhex(str(e["replace"])), sha
 
 
 def _read_at(path: str, off: int, n: int) -> bytes:
@@ -351,18 +364,18 @@ def _apply_patches(recipe, gd, files, prev, bdir, report, dry_run):
     for e in edits:
         rel = _safe_rel(str(e["file"]))
         dst = os.path.join(gd, rel)
-        off, exp, rep = _patch_bytes(e)
+        off, exp, rep, sha = _patch_bytes(e)
         if not os.path.isfile(dst):
             raise FixError("No existe «%s» en el juego" % rel)
-        cur = _read_at(dst, off, len(exp))
+        cur = _read_at(dst, off, len(rep))
         if cur == rep:
             report["patch_same"].append("%s @0x%X" % (rel, off))
-        elif cur == exp:
-            report["patch_changes"].append({"file": rel, "offset": "0x%X" % off, "old": exp.hex(" "), "new": rep.hex(" ")})
+        elif (exp is not None and cur == exp) or (sha and hashlib.sha256(cur).hexdigest() == sha):
+            report["patch_changes"].append({"file": rel, "offset": "0x%X" % off, "old": exp.hex(" ") if exp is not None else "(%d bytes, huella %s…)" % (len(cur), sha[:12]),
+                                            "new": rep.hex(" ") if len(rep) <= 16 else "(%d bytes nuevos)" % len(rep)})
             todo.append((rel, dst, off, rep))
         else:
-            raise FixError("«%s» @0x%X no tiene los bytes esperados (%s, hay %s): es otra versión del archivo y no se toca"
-                           % (rel, off, exp.hex(" "), cur.hex(" ")))
+            raise FixError("«%s» @0x%X no tiene los bytes esperados: es otra versión del archivo y no se toca" % (rel, off))
     if dry_run:
         return
     for rel, dst, off, rep in todo:
@@ -391,7 +404,7 @@ def _apply_patches(recipe, gd, files, prev, bdir, report, dry_run):
 def _patch_present(recipe: dict, game_dir: str) -> bool:
     try:
         for e in recipe.get("patch") or []:
-            off, _exp, rep = _patch_bytes(e)
+            off, _exp, rep, _sha = _patch_bytes(e)
             p = os.path.join(game_dir, _safe_rel(str(e["file"])))
             if not os.path.isfile(p) or _read_at(p, off, len(rep)) != rep:
                 return False
@@ -567,8 +580,14 @@ def undo(recipe: dict, dry_run: bool = False) -> dict:
             for e in recipe.get("patch") or []:
                 if _safe_rel(str(e["file"])) != f["path"]:
                     continue
-                off, exp, rep = _patch_bytes(e)
+                off, exp, rep, sha = _patch_bytes(e)
                 now = _read_at(dst, off, len(rep))
+                if exp is None:  # solo se guardó la huella: los bytes originales están en la copia de seguridad
+                    b = os.path.join(bdir, f["path"])
+                    exp = _read_at(b, off, len(rep)) if os.path.isfile(b) else None
+                    if exp is None or hashlib.sha256(exp).hexdigest() != sha:
+                        report["missing_backup"].append(f["path"])
+                        continue
                 if now == rep:
                     report.setdefault("patch_reverted", []).append("%s @0x%X" % (f["path"], off))
                     if not dry_run:

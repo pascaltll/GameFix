@@ -35,7 +35,7 @@ class BytesTest(unittest.TestCase):
         open(self.p, "wb").write(b"ABCD\x83\xe0\x0fXYZ")
 
     def test_escribe_y_devuelve(self):
-        off, exp, rep = engine._patch_bytes(PARCHE)
+        off, exp, rep, _sha = engine._patch_bytes(PARCHE)
         engine._write_at(self.p, off, rep)
         self.assertEqual(open(self.p, "rb").read(), b"ABCD\x90\x90\x90XYZ")
         self.assertTrue(engine._patch_present({"patch": [PARCHE]}, self.d))
@@ -67,6 +67,44 @@ class BytesTest(unittest.TestCase):
         engine._apply_patches({"patch": [PARCHE]}, self.d, [], {}, os.path.join(self.d, "b"), rep, True)
         self.assertEqual(open(self.p, "rb").read(), b"ABCD\x83\xe0\x0fXYZ")
         self.assertEqual(len(rep["patch_changes"]), 1)
+
+
+class HuellaTest(unittest.TestCase):
+    """Parche por huella: la receta no guarda bytes del original, solo su SHA-256; deshacer lee la copia de seguridad."""
+
+    def setUp(self):
+        import hashlib
+        import tempfile
+        self.d = tempfile.mkdtemp()
+        self.g = os.path.join(self.d, "juego")
+        os.makedirs(self.g)
+        self.p = os.path.join(self.g, "a.ras")
+        self.orig = b"AAAA" + b"viejo-bloque" + b"ZZZZ"
+        open(self.p, "wb").write(self.orig)
+        self.e = {"file": "a.ras", "offset": "0x4", "length": 12, "expect_sha256": hashlib.sha256(b"viejo-bloque").hexdigest(),
+                  "replace": b"nuevo-bloque".hex()}
+        self.b = os.path.join(self.d, "copias")
+
+    def test_validacion(self):
+        self.assertEqual(engine._patch_errors(self.e), [])
+        self.assertTrue(engine._patch_errors(dict(self.e, length=5)))
+        self.assertTrue(engine._patch_errors(dict(self.e, expect_sha256="abc")))
+
+    def test_aplica_con_copia(self):
+        rep = {"patch_changes": [], "patch_same": [], "backed_up": []}
+        files = []
+        engine._apply_patches({"patch": [self.e]}, self.g, files, {}, self.b, rep, False)
+        self.assertEqual(open(self.p, "rb").read(), b"AAAAnuevo-bloqueZZZZ")
+        self.assertEqual(open(os.path.join(self.b, "a.ras"), "rb").read(), self.orig)
+        self.assertTrue(files[0]["patch"])
+        self.assertNotIn("viejo", str(rep["patch_changes"]))
+
+    def test_rechaza_otra_version(self):
+        open(self.p, "wb").write(b"AAAA" + b"otro-bloque!" + b"ZZZZ")
+        rep = {"patch_changes": [], "patch_same": [], "backed_up": []}
+        with self.assertRaises(engine.FixError):
+            engine._apply_patches({"patch": [self.e]}, self.g, [], {}, self.b, rep, False)
+        self.assertEqual(open(self.p, "rb").read(), b"AAAA" + b"otro-bloque!" + b"ZZZZ")
 
 
 if __name__ == "__main__":
