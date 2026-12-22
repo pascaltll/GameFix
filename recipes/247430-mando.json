@@ -1,0 +1,44 @@
+{
+  "id": "hc-mando",
+  "name": "Mando para Hitman: Contracts (distribución de Steam Input)",
+  "game": "Hitman: Contracts",
+  "appid": 247430,
+  "detect": [
+    "HitmanContracts.exe"
+  ],
+  "category": "controles",
+  "description": "Misma distribución que Blood Money (mismo motor): sticks, RT dispara, cruceta elige arma.",
+  "notes": "Escribe controller_xboxone.vdf y controller_xbox360.vdf en la carpeta de configuraciones de mando de Steam (config/6860) y marca «autosave» en su configset; guarda lo que hubiera antes y al deshacer lo devuelve. Steam la recoge al abrir el juego (sin reiniciar). Para cambiarla a mano: Steam › Configurar mando del juego. Las teclas son las que trae el juego por defecto (WASD, Mayús correr, R recargar, clic disparar, X mira, 1-7 armas); qué hacen exactamente G y E en el HUD sin confirmar. La primera vez que abras el juego, Steam puede mostrar «Controller Conflict» (distribución en la nube distinta de la local): elige «Local Layout» y Continuar (sobrescribe tu copia en la nube de la distribución de este juego).",
+  "steaminput": {
+    "titulo": "Hitman Contracts (GameFix)",
+    "botones": {
+      "LS_N": "W",
+      "LS_S": "S",
+      "LS_E": "D",
+      "LS_O": "A",
+      "RT": "RATON_IZQ",
+      "LT": "X",
+      "A": "SPACE, Acción",
+      "B": "G",
+      "X": "R, Recargar",
+      "Y": "E",
+      "LB": "LEFT_SHIFT, Correr",
+      "RB": "5, Fusil de francotirador",
+      "CRUZ_N": "2, Pistolas",
+      "CRUZ_E": "3, Subfusil",
+      "CRUZ_S": "4, Fusil de asalto",
+      "CRUZ_O": "1, Cuerpo a cuerpo",
+      "LS_CLIC": "7, Moneda",
+      "RS_CLIC": "6, Prismáticos",
+      "VER": "TAB",
+      "MENU": "ESCAPE, Menú"
+    }
+  },
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Teclas copiadas de Blood Money, sin comprobar en partida. Contracts arranca y llega al menú (Opciones > Controles solo tiene velocidad del ratón e invertir)."
+  }
+}
