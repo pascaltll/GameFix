@@ -7,13 +7,29 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from gamefix import mando as M
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("json"); ap.add_argument("--lang", default="es"); ap.add_argument("--out", required=True)
+    ap = argparse.ArgumentParser(); ap.add_argument("json"); ap.add_argument("--lang", default="es"); ap.add_argument("--out", default="/dev/null")
     ap.add_argument("--png"); ap.add_argument("--tga"); ap.add_argument("--fondo", default="transparente", choices=["transparente", "oscuro"])
+    ap.add_argument("--preset", help="id de una configuración de presets"); ap.add_argument("--solo", action="store_true", help="solo mando y etiquetas, fondo transparente")
+    ap.add_argument("--mod", help="carpeta del juego: escribe h2e_pad_<configuración>_<idioma>.tga de todas las configuraciones e idiomas")
     a = ap.parse_args(); d = M.cargar(a.json)
-    open(a.out, "w", encoding="utf-8").write(M.svg(d, a.lang, a.fondo))
+    if a.mod:
+        import tempfile
+        ids = [p["id"] for p in d.get("presets", [])] or [None]
+        with tempfile.TemporaryDirectory() as t:
+            for i in ids:
+                for lg in ("es", "en"):
+                    dd = M.con_preset(d, i); sv = os.path.join(t, "x.svg"); pn = os.path.join(t, "x.png")
+                    open(sv, "w", encoding="utf-8").write(M.svg(dd, lg, solo=True, tema='claro'))
+                    w, h = M.SOLO[2], M.SOLO[3]
+                    subprocess.run(["rsvg-convert", "-w", str(w), "-h", str(h), "-o", pn, sv], check=True)
+                    png_a_tga(pn, os.path.join(a.mod, f"h2e_pad_{i or 'standard'}_{lg}.tga"))
+        return
+    dd = M.con_preset(d, a.preset)
+    open(a.out, "w", encoding="utf-8").write(M.svg(dd, a.lang, a.fondo, a.solo))
     if a.png or a.tga:
         png = a.png or a.out + ".png"
-        subprocess.run(["rsvg-convert", "-w", "1920", "-h", "1080", "-o", png, a.out], check=True)
+        w, h = (M.SOLO[2], M.SOLO[3]) if a.solo else (1920, 1080)
+        subprocess.run(["rsvg-convert", "-w", str(w), "-h", str(h), "-o", png, a.out], check=True)
         if a.tga: png_a_tga(png, a.tga)
 
 def png_a_tga(png, tga):

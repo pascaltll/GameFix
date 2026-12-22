@@ -1,5 +1,8 @@
 # Changelog
 
+## Sin publicar (dev)
+- Controles: tres disposiciones (Estándar, Sigilo, Zurdo) con textos propios en `controles/6850.json`; `tools/mando.py --mod <carpeta>` genera las imágenes para el mod (solo mando, tema claro, por disposición e idioma). Paleta de la ficha acorde con la página F10 del mod. Pruebas: 119. Sin confirmar: el funcionamiento de las disposiciones jugando.
+
 ## 0.13.0
 - **Ficha «Controles»**: el mando de Xbox con la acción de cada botón (LT, RT, LB, RB, A, B, X, Y, sticks, cruceta, View, Menú y los dos traseros). Botón «Controles» en la sección de GameFix de la página del juego; se abre a pantalla completa y se cierra con B. Los datos de cada juego son un JSON en `controles/<appid>.json` (textos en es/en); el primero es Hitman 2 (6850).
 - El dibujo lo genera `gamefix/mando.py` (solo biblioteca estándar) sobre el SVG «Xbox One» de thehoodieguy02 (CC0, `gamefix/MANDO-LICENCIA.txt`), con paleta sobria. `tools/mando.py` produce también PNG y el TGA con alfa que lee el mod dentro del juego.

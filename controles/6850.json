@@ -1,24 +1,142 @@
 {
   "appid": 6850,
   "juego": "Hitman 2: Silent Assassin",
-  "titulo": {"es": "Controles", "en": "Controls"},
-  "subtitulo": {"es": "Hitman 2: Silent Assassin · con Hitman 2 Enhanced y Steam Input de GameFix",
-                "en": "Hitman 2: Silent Assassin · with Hitman 2 Enhanced and GameFix's Steam Input layout"},
+  "titulo": {
+    "es": "Controles",
+    "en": "Controls"
+  },
+  "subtitulo": {
+    "es": "Hitman 2: Silent Assassin · con Hitman 2 Enhanced y Steam Input de GameFix",
+    "en": "Hitman 2: Silent Assassin · with Hitman 2 Enhanced and GameFix's Steam Input layout"
+  },
   "botones": {
-    "LT":     {"es": "Menú de armas", "en": "Weapon menu"},
-    "RT":     {"es": "Disparar", "en": "Fire weapon"},
-    "LB":     {"es": "Anterior (rueda)", "en": "Previous (wheel)"},
-    "RB":     {"es": "Siguiente (rueda)", "en": "Next (wheel)"},
-    "Y":      {"es": "Mapa", "en": "Map"},
-    "X":      {"es": "Recargar", "en": "Reload"},
-    "B":      {"es": "Agacharse", "en": "Crouch"},
-    "A":      {"es": "Acción / usar", "en": "Action / use"},
-    "LS":     {"es": "Mover · pulsar: correr", "en": "Move · click: run"},
-    "RS":     {"es": "Cámara · pulsar: inventario", "en": "Camera · click: inventory"},
-    "DPAD":   {"es": "Menús · ◀ ▶ inclinarse", "en": "Menus · ◀ ▶ lean"},
-    "VIEW":   {"es": "Briefing", "en": "Briefing"},
-    "MENU":   {"es": "Pausa", "en": "Pause"},
-    "BACKL":  {"es": "Ajustes del mod (F10)", "en": "Mod settings (F10)"},
-    "BACKR":  {"es": "Modo sigilo", "en": "Sneak"}
-  }
+    "LT": {
+      "es": "Menú de armas",
+      "en": "Weapon menu"
+    },
+    "RT": {
+      "es": "Disparar",
+      "en": "Fire weapon"
+    },
+    "LB": {
+      "es": "Anterior (rueda)",
+      "en": "Previous (wheel)"
+    },
+    "RB": {
+      "es": "Siguiente (rueda)",
+      "en": "Next (wheel)"
+    },
+    "Y": {
+      "es": "Mapa",
+      "en": "Map"
+    },
+    "X": {
+      "es": "Recargar",
+      "en": "Reload"
+    },
+    "B": {
+      "es": "Agacharse",
+      "en": "Crouch"
+    },
+    "A": {
+      "es": "Acción / usar",
+      "en": "Action / use"
+    },
+    "LS": {
+      "es": "Mover · pulsar: correr",
+      "en": "Move · click: run"
+    },
+    "RS": {
+      "es": "Cámara · pulsar: inventario",
+      "en": "Camera · click: inventory"
+    },
+    "DPAD": {
+      "es": "Menús · ◀ ▶ inclinarse",
+      "en": "Menus · ◀ ▶ lean"
+    },
+    "VIEW": {
+      "es": "Briefing",
+      "en": "Briefing"
+    },
+    "MENU": {
+      "es": "Pausa",
+      "en": "Pause"
+    },
+    "BACKL": {
+      "es": "Ajustes del mod (F10)",
+      "en": "Mod settings (F10)"
+    },
+    "BACKR": {
+      "es": "Modo sigilo",
+      "en": "Sneak"
+    }
+  },
+  "pie": {
+    "es": "Menú: volver",
+    "en": "Menu: back"
+  },
+  "presets": [
+    {
+      "id": "standard",
+      "nombre": {
+        "es": "Estándar",
+        "en": "Standard"
+      },
+      "ayuda": {
+        "es": "La disposición de GameFix: A acción, B agacharse, X recargar, Y mapa, L3 correr, R3 inventario.",
+        "en": "GameFix's layout: A action, B crouch, X reload, Y map, L3 run, R3 quick inventory."
+      },
+      "botones": {}
+    },
+    {
+      "id": "stealth",
+      "nombre": {
+        "es": "Sigilo",
+        "en": "Stealth"
+      },
+      "ayuda": {
+        "es": "Agacharse pasa a R3 (clic del stick derecho) y el inventario rápido a B. Los avisos de las misiones siguen mostrando la disposición Estándar.",
+        "en": "Crouch moves to R3 (right stick click) and quick inventory to B. Mission prompts still show the Standard layout."
+      },
+      "botones": {
+        "B": {
+          "es": "Inventario rápido",
+          "en": "Quick inventory"
+        },
+        "RS": {
+          "es": "Cámara · pulsar: agacharse",
+          "en": "Camera · click: crouch"
+        }
+      }
+    },
+    {
+      "id": "southpaw",
+      "nombre": {
+        "es": "Zurdo",
+        "en": "Southpaw"
+      },
+      "ayuda": {
+        "es": "Se intercambian RT y LT (disparar en LT) y también LB y RB. Los avisos de las misiones siguen mostrando la disposición Estándar.",
+        "en": "RT and LT swap (fire on LT), and so do LB and RB. Mission prompts still show the Standard layout."
+      },
+      "botones": {
+        "RT": {
+          "es": "Menú de armas",
+          "en": "Weapon menu"
+        },
+        "LT": {
+          "es": "Disparar",
+          "en": "Fire weapon"
+        },
+        "LB": {
+          "es": "Siguiente (rueda)",
+          "en": "Next (wheel)"
+        },
+        "RB": {
+          "es": "Anterior (rueda)",
+          "en": "Previous (wheel)"
+        }
+      }
+    }
+  ]
 }

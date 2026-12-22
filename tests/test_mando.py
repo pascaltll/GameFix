@@ -45,13 +45,28 @@ class MandoTest(unittest.TestCase):
 
     def test_sin_colores_chillones_de_la_base(self):
         s = mando.svg(mando.cargar(self.datos()[0]), "es")
-        self.assertIn(".fil4,.fil5,.fil6,.fil7{fill:#c9d0da}", s)  # letras A/B/X/Y en gris claro
+        self.assertIn(".fil4,.fil5,.fil6,.fil7{fill:#d0d0d4}", s)  # letras A/B/X/Y en gris claro
 
     def test_cabe_en_pantalla(self):
         for k, (ax, ay), lado, ly, via in mando.LLAMADAS:
             x, y = mando.Q(ax, ay)
             self.assertTrue(0 < x < mando.W and 0 < y < mando.H, k)
             self.assertTrue(0 < ly < mando.H, k)
+
+    def test_disposiciones_cambian_textos_y_tema_claro(self):
+        d = mando.cargar(self.datos()[0])
+        ids = [p["id"] for p in d["presets"]]
+        self.assertEqual(ids, ["standard", "stealth", "southpaw"])
+        est = mando.svg(mando.con_preset(d, "standard"), "es", solo=True)
+        sig = mando.svg(mando.con_preset(d, "stealth"), "es", solo=True)
+        self.assertNotEqual(est, sig)
+        self.assertIn("Inventario rápido", sig)
+        claro = mando.svg(mando.con_preset(d, "stealth"), "es", solo=True, tema="claro")
+        self.assertIn("#0d0f12", claro)
+        self.assertIn("#e6e6e6", mando.svg(d, "es", solo=True))  # el tema no se filtra a la siguiente llamada
+        with self.assertRaises(KeyError):
+            mando.con_preset(d, "no-existe")
+
 
 
 if __name__ == "__main__":
