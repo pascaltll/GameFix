@@ -44,6 +44,13 @@ def medir_arte(im):
     return min(cols), max(cols), min(rows), max(rows)
 
 
+def medir_contenido(im):
+    """Caja de todo lo que no es negro (el menú ocupa solo el centro si está recortado)."""
+    w, h = im.size; px = im.convert("L").load()
+    cols = [x for x in range(w) if any(px[x, y] > 24 for y in range(0, h, 6))]
+    return (min(cols), max(cols)) if cols else None
+
+
 def xd(*a):
     subprocess.run(["xdotool", *a], env={**os.environ, "DISPLAY": ":0"}, capture_output=True)
 
@@ -82,6 +89,9 @@ def main():
         (SCR / "c47-pad-orden.txt").write_text(o.strip() + "\n"); time.sleep(3.5)
     im, dest = captura(a.captura)
     caja = medir_arte(im)
+    cont = medir_contenido(im)
+    if cont:
+        print(f"contenido no negro: x {cont[0]}-{cont[1]} ({cont[1] - cont[0] + 1} px de {im.size[0]})")
     if caja:
         x0, x1, y0, y1 = caja; print(f"arte: x {x0}-{x1} ({x1 - x0 + 1} px) y {y0}-{y1} ({y1 - y0 + 1} px) en {im.size[0]}x{im.size[1]} → {dest}")
         ok = (x1 - x0 + 1) >= 900

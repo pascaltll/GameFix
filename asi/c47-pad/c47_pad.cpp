@@ -69,8 +69,8 @@ static void DLog(const char *fmt, ...) {
 }
 static void (WINAPI *r_Vp)(int, int, int, int) = 0;
 static void (WINAPI *r_Ortho)(double, double, double, double, double, double) = 0;
-static DWORD g_lastBox = 0; static int g_trace = 0; static int g_zoom2d = 0; static bool g_zoomed = false;
-static int g_vpSeen[24][4]; static int g_vpN = 0; static bool g_menuFit = true;
+static bool g_in2d = false; static DWORD g_lastBox = 0; static int g_trace = 0; static int g_zoom2d = 0; static bool g_zoomed = false;
+static int g_vpSeen[24][4]; static int g_vpN = 0; static int g_menuMode = 1; static bool g_menuFit = true;
 static void WINAPI h_Vp(int x, int y, int w, int h) {
     int ox = x, oy = y, ow = w, oh = h;
     if (g_trace >= 1 && g_trace < 90) { ++g_trace; DLog("T viewport(%d,%d,%d,%d)", x, y, w, h); }
@@ -79,12 +79,15 @@ static void WINAPI h_Vp(int x, int y, int w, int h) {
     if (g_menuFit && x >= 320 && y >= 120 && x + w <= 961 && y + h <= 601 && w > 0 && h > 0) {
         RECT rc; int sw = 1280, sh = 720; if (GetClipCursor(&rc) && rc.right > rc.left) { sw = rc.right; sh = rc.bottom; }
         g_lastBox = GetTickCount(); if (g_trace == 0) g_trace = 1;
+        if (g_menuMode == 2) { x = 0; y = 0; w = sw; h = sh; goto listo; }
         float k = sh / 480.f, bx = (sw - 640 * k) / 2.f;
         int nx = (int)(bx + (x - 320) * k + 0.5f), ny = (int)((y - 120) * k + 0.5f);
         w = (int)(w * k + 0.5f); h = (int)(h * k + 0.5f); x = nx; y = ny;
     }
+listo:
     bool seen = false; for (int i = 0; i < g_vpN; ++i) if (g_vpSeen[i][0] == ox && g_vpSeen[i][1] == oy && g_vpSeen[i][2] == ow && g_vpSeen[i][3] == oh) seen = true;
     if (!seen && g_vpN < 24) { g_vpSeen[g_vpN][0] = ox; g_vpSeen[g_vpN][1] = oy; g_vpSeen[g_vpN][2] = ow; g_vpSeen[g_vpN][3] = oh; ++g_vpN; DLog("glViewport nuevo (%d,%d,%d,%d) -> (%d,%d,%d,%d)", ox, oy, ow, oh, x, y, w, h); }
+    g_in2d = (ow >= 1000);
     r_Vp(x, y, w, h);
     // Capa 2D (arte del menú): la matriz de proyección se fija una vez; la sustituimos mientras el menú está activo.
     if (g_zoom2d && g_menuFit && ow >= 1000 && ox == 0 && oy == 0) {
@@ -126,6 +129,43 @@ static void WINAPI h_Draw(int w, int h, unsigned fmt, unsigned ty, const void *p
     }
     r_Draw(w, h, fmt, ty, px);
 }
+// --- trazas de dibujo del menú (Debug): vértices 2D, scissor y frustum mientras el menú está activo ---
+static void (WINAPI *r_V2)(float, float) = 0; static void (WINAPI *r_Sc)(int, int, int, int) = 0;
+static void (WINAPI *r_Fr)(double, double, double, double, double, double) = 0; static void (WINAPI *r_V3)(float, float, float) = 0;
+static int g_v2N = 0, g_scN = 0, g_frN = 0, g_v3N = 0;
+static void WINAPI h_V2(float x, float y) { if (GetTickCount() - g_lastBox < 200 && g_v2N < 120) { ++g_v2N; DLog("V2 %g,%g", x, y); } r_V2(x, y); }
+static void WINAPI h_V3(float x, float y, float z) { if (GetTickCount() - g_lastBox < 200 && g_v3N < 40) { ++g_v3N; DLog("V3 %g,%g,%g", x, y, z); } r_V3(x, y, z); }
+static void WINAPI h_Sc(int x, int y, int w, int h) {
+    if (g_menuFit && g_menuMode == 2 && x == 320 && y == 120 && w == 639 && h == 479) { RECT rc; if (GetClipCursor(&rc) && rc.right > rc.left) { x = 0; y = 0; w = rc.right; h = rc.bottom; } }
+    if (GetTickCount() - g_lastBox < 200 && g_scN < 40) { ++g_scN; DLog("scissor %d,%d,%d,%d", x, y, w, h); } r_Sc(x, y, w, h); }
+static void WINAPI h_Fr(double l, double r, double b, double t, double n, double f) { if (g_frN < 40) { ++g_frN; DLog("frustum %g,%g,%g,%g n=%g f=%g", l, r, b, t, n, f); } r_Fr(l, r, b, t, n, f); }
+static void (WINAPI *r_Mu)(const float *) = 0; static void (WINAPI *r_GetI)(unsigned, int *) = 0; static int g_muN = 0;
+static void WINAPI h_Mu(const float *m) {
+    bool menu = GetTickCount() - g_lastBox < 200;
+    if (menu) {
+        if (!r_GetI) r_GetI = (void (WINAPI *)(unsigned, int *))GetProcAddress(GetModuleHandleA("opengl32.dll"), "glGetIntegerv");
+        int mode = 0; if (r_GetI) r_GetI(0x0BA0, &mode);
+        if (g_muN < 40) { ++g_muN; DLog("MultMatrix modo=%x [%g %g %g %g | %g %g %g %g | %g %g %g %g | %g %g %g %g]", mode, m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], m[12], m[13], m[14], m[15]); }
+        if (g_zoom2d == 3 && mode == 0x1701 && m[15] == 1.f && m[11] == 0.f) {   // proyección ortográfica del juego: ampliar la capa 2D
+            float k = 1.5f, z[16] = {k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}; r_Mu(z);
+        }
+    }
+    r_Mu(m);
+}
+static void (WINAPI *r_Tr)(float, float, float) = 0; static void (WINAPI *r_Sca)(float, float, float) = 0;
+static void (WINAPI *r_DE)(unsigned, int, unsigned, const void *) = 0; static void (WINAPI *r_LI)() = 0; static void (WINAPI *r_MM)(unsigned) = 0;
+static int g_trN = 0, g_scaN = 0, g_deN = 0;
+static void WINAPI h_Tr(float x, float y, float z) { if (GetTickCount() - g_lastBox < 200 && g_trN < 60) { ++g_trN; DLog("translate %g,%g,%g", x, y, z); } r_Tr(x, y, z); }
+static void WINAPI h_Sca(float x, float y, float z) { if (GetTickCount() - g_lastBox < 200 && g_scaN < 60) { ++g_scaN; DLog("scale %g,%g,%g", x, y, z); } r_Sca(x, y, z); }
+static void WINAPI h_DE(unsigned mode, int n, unsigned ty, const void *ix) { if (GetTickCount() - g_lastBox < 200 && g_deN < 40) { ++g_deN; DLog("drawElements modo=%x n=%d", mode, n); } r_DE(mode, n, ty, ix); }
+static void WINAPI h_MM(unsigned m) { if (GetTickCount() - g_lastBox < 200 && g_deN < 40) DLog("matrixMode %x", m); r_MM(m); }
+static void (WINAPI *r_V3v)(const float *) = 0; static int g_v3vN = 0;
+static void WINAPI h_V3v(const float *v) {
+    bool menu = GetTickCount() - g_lastBox < 200;
+    if (menu && g_v3vN < 60) { ++g_v3vN; DLog("V3v %g,%g,%g in2d=%d", v[0], v[1], v[2], (int)g_in2d); }
+    if (menu && g_zoom2d == 4 && g_in2d) { float k = 1.5f, w[3] = {640.f + (v[0] - 640.f) * k, 360.f + (v[1] - 360.f) * k, v[2]}; r_V3v(w); return; }
+    r_V3v(v);
+}
 static POINT g_lastGet = {-99999, -99999};
 static BOOL WINAPI h_Get(LPPOINT pt) {
     BOOL r = r_Get(pt);
@@ -154,7 +194,17 @@ static void PatchModule(HMODULE m, const char *name) {
             void *nw = 0; void **keep = 0;
             if (gl) {
                 if (!strcmp(fn, "glViewport")) { nw = (void *)h_Vp; keep = (void **)&r_Vp; }
-                else if (!strcmp(fn, "glDrawPixels")) { nw = (void *)h_Draw; keep = (void **)&r_Draw; }
+                else if (g_debug && !strcmp(fn, "glVertex2f")) { nw = (void *)h_V2; keep = (void **)&r_V2; }
+                else if (g_debug && !strcmp(fn, "glVertex3f")) { nw = (void *)h_V3; keep = (void **)&r_V3; }
+                else if (!strcmp(fn, "glScissor")) { nw = (void *)h_Sc; keep = (void **)&r_Sc; }
+                else if (g_debug && !strcmp(fn, "glFrustum")) { nw = (void *)h_Fr; keep = (void **)&r_Fr; }
+                else if (g_debug && !strcmp(fn, "glTranslatef")) { nw = (void *)h_Tr; keep = (void **)&r_Tr; }
+                else if (g_debug && !strcmp(fn, "glScalef")) { nw = (void *)h_Sca; keep = (void **)&r_Sca; }
+                else if (g_debug && !strcmp(fn, "glDrawElements")) { nw = (void *)h_DE; keep = (void **)&r_DE; }
+                else if (g_debug && !strcmp(fn, "glMatrixMode")) { nw = (void *)h_MM; keep = (void **)&r_MM; }
+                else if (g_debug && !strcmp(fn, "glVertex3fv")) { nw = (void *)h_V3v; keep = (void **)&r_V3v; }
+                else if (g_debug && !strcmp(fn, "glMultMatrixf")) { nw = (void *)h_Mu; keep = (void **)&r_Mu; }
+                else if (g_debug && !strcmp(fn, "glDrawPixels")) { nw = (void *)h_Draw; keep = (void **)&r_Draw; }
                 else if (!strcmp(fn, "glOrtho")) { nw = (void *)h_Ortho; keep = (void **)&r_Ortho; }
             } else if (!strcmp(fn, "GetCursorPos")) { nw = (void *)h_Get; keep = (void **)&r_Get; }
             else if (!strcmp(fn, "SetCursorPos")) { nw = (void *)h_Set; keep = (void **)&r_Set; }
@@ -278,7 +328,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
         g_cursor = GetPrivateProfileIntA("PAD", "CursorSpeed", 25, ini);
         g_dead = GetPrivateProfileIntA("PAD", "DeadzonePercent", 22, ini) / 100.f;
         g_debug = GetPrivateProfileIntA("PAD", "Debug", 0, ini) != 0;
-        g_menuFit = GetPrivateProfileIntA("PAD", "MenuFit", 1, ini) != 0;
+        g_menuMode = GetPrivateProfileIntA("PAD", "MenuFit", 1, ini); g_menuFit = g_menuMode != 0;
         g_zoom2d = GetPrivateProfileIntA("PAD", "Zoom2D", 0, ini);
         if (g_debug || g_menuFit) CreateThread(0, 0, Probe, 0, 0, 0);
         if (g_debug) CreateThread(0, 0, Orders, 0, 0, 0);
