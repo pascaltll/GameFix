@@ -1,6 +1,6 @@
 # GameFix · estado y plan (2026-12-04, versión 0.11.2; actualizado 2026-12-20)
 
-Para retomar el proyecto en otra sesión. El detalle de cada versión está en `CHANGELOG.md`.
+Para retomar el proyecto en otra sesión. El detalle de cada versión está en `CHANGELOG.md`. **Juegos sin mando (Steam Input propio, 2026-12-22): ver `docs/informe-juegos-sin-mando.md`.**
 
 ## Hecho y probado en la ROG Ally
 
