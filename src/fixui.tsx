@@ -59,9 +59,10 @@ export const FixBlock = ({ f, busy, run, compact }: { f: Fix; busy: boolean; run
       {f.state === "modificado" && f.changed?.length ? (
         <PanelSectionRow><div style={{ fontSize: 12, color: "#ff9b54" }}>Cambiados: {f.changed.slice(0, 4).join(", ")} (¿una actualización de Steam?)</div></PanelSectionRow>
       ) : null}
-      {f.launch_options || f.ini ? (
+      {f.launch_options || f.ini || f.patch ? (
         <PanelSectionRow><div style={{ fontSize: 12, opacity: 0.8 }}>
           {f.ini ? <div>Ajustes de .ini: {f.ini}</div> : null}
+          {f.patch ? <div>Parches binarios: {f.patch}</div> : null}
           {f.launch_options ? <div>Opciones de lanzamiento: <code>{f.launch?.set || f.launch_options}</code></div> : null}
         </div></PanelSectionRow>
       ) : null}

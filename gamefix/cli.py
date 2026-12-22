@@ -40,6 +40,12 @@ def _report(rep: dict, verbo: str):
             print("  %s%-24s %s" % (pre, txt, p))
     for c in rep.get("ini_changes", []):
         print("  %s%-24s %s [%s] %s: %s → %s" % (pre, "ajuste .ini", c["file"], c["section"], c["key"], c["old"], c["new"]))
+    for c in rep.get("patch_changes", []):
+        print("  %s%-24s %s @%s: %s → %s" % (pre, "parche binario", c["file"], c["offset"], c["old"], c["new"]))
+    for c in rep.get("patch_same", []):
+        print("  %s%-24s %s" % (pre, "parche ya puesto", c))
+    for c in rep.get("patch_reverted", []):
+        print("  %s%-24s %s" % (pre, "bytes devueltos", c))
     for c in rep.get("ini_same", []):
         print("  %s%-24s %s" % (pre, "ajuste ya puesto", c))
     for p in rep.get("ini_reverted", []):

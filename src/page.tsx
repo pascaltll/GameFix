@@ -64,7 +64,7 @@ const FixCard = ({ f, last, busy, run, reload }: { f: Fix; last: boolean; busy: 
   const act = primaryAction(f);
   const canUndo = (f.state === "aplicado" || f.state === "modificado") && !rel.required_by.some((r) => r.applied);
   const ch = f.changes ?? { install: 0, ini: 0, launch: false };
-  const what = [ch.install ? "archivos" : "", ch.ini ? `${ch.ini} ajuste(s) .ini` : "", ch.launch ? "opción de lanzamiento" : ""].filter(Boolean).join(" · ");
+  const what = [ch.install ? "archivos" : "", ch.ini ? `${ch.ini} ajuste(s) .ini` : "", ch.patch ? `${ch.patch} parche(s) binario(s)` : "", ch.launch ? "opción de lanzamiento" : ""].filter(Boolean).join(" · ");
   const vote = (r: "funciona" | "problemas") => {
     const next = f.report?.result === r ? "" : r;
     opinar(f.id, next, "").then(() => { toaster.toast({ title: f.name, body: next ? (next === "funciona" ? "Anotado: te funciona" : "Anotado: da problemas") : "Opinión borrada" }); reload(); });

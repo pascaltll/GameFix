@@ -1,0 +1,31 @@
+{
+  "id": "mp1-jpeg-ryzen",
+  "name": "Arreglo del error «Corrupt JPEG data» (Ryzen)",
+  "game": "Max Payne",
+  "appid": 12140,
+  "detect": [
+    "maxpayne.exe"
+  ],
+  "category": "estabilidad",
+  "description": "En CPUs AMD modernas (como el Ryzen de la Ally) Max Payne se queja de «Corrupt JPEG data» al cargar imágenes y puede cerrarse. El detector de CPU de su rlmfc.dll falla; este parche cambia 3 bytes (83 E0 0F → 90 90 90 en 0x256ED) para que no falle. Guarda el rlmfc.dll original y al deshacer devuelve solo esos bytes.",
+  "notes": "Solo vale para la versión de Steam de rlmfc.dll (282 624 bytes): si los bytes no coinciden no toca nada. Si Steam verifica los archivos, lo repone y GameFix lo verá como «modificado»: vuelve a aplicarlo. Parche de la comunidad (el SHA1 del resultado coincide con el publicado, d3db7482…).",
+  "links": [
+    "https://steamcommunity.com/sharedfiles/filedetails/?id=2421118667",
+    "https://steamcommunity.com/app/12140/discussions/0/1640919737479023003"
+  ],
+  "patch": [
+    {
+      "file": "rlmfc.dll",
+      "offset": "0x256ED",
+      "expect": "83e00f",
+      "replace": "909090"
+    }
+  ],
+  "compat": {
+    "status": "funciona",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Antes: dos avisos de JPEG al iniciar partida. Después: New Game y primer nivel cargan sin avisos. Sin confirmar: niveles y cinemáticas posteriores."
+  }
+}

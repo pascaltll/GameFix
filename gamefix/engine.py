@@ -36,8 +36,8 @@ def validate_recipe(r: dict) -> list:
     errs = ["falta «%s»" % k for k in REQUIRED if k not in r]
     if errs:
         return errs
-    if not (r.get("install") or r.get("ini") or r.get("launch_options")):
-        return ["la receta no hace nada (ni «install», ni «ini», ni «launch_options»)"]
+    if not (r.get("install") or r.get("ini") or r.get("launch_options") or r.get("patch")):
+        return ["la receta no hace nada (ni «install», ni «ini», ni «patch», ni «launch_options»)"]
     if r.get("install") is not None and (not isinstance(r["install"], list) or not r["install"]):
         errs.append("«install» debe ser una lista con pasos")
     if r.get("install") and not isinstance(r.get("source"), dict):
@@ -69,6 +69,8 @@ def validate_recipe(r: dict) -> list:
         f = str(e["file"])
         if f.startswith("/") or ".." in f.replace("\\", "/").split("/"):
             errs.append("ini %d: archivo fuera de la carpeta del juego" % (i + 1))
+    for i, e in enumerate(r.get("patch") or []):
+        errs += ["patch %d: %s" % (i + 1, m) for m in _patch_errors(e)]
     lo = r.get("launch_options")
     if lo is not None and (not isinstance(lo, str) or "%command%" not in lo):
         errs.append("«launch_options» debe incluir %command%")
@@ -241,6 +243,112 @@ def locate(recipe: dict) -> dict:
     return g
 
 
+def _patch_errors(e) -> list:
+    """Puro (probado): errores de una entrada «patch» ({file, offset, expect, replace}; bytes en hexadecimal)."""
+    if not isinstance(e, dict) or not all(k in e for k in ("file", "offset", "expect", "replace")):
+        return ["hacen falta «file», «offset», «expect» y «replace»"]
+    errs = []
+    f = str(e["file"])
+    if f.startswith("/") or f.startswith("@") or ".." in f.replace("\\", "/").split("/"):
+        errs.append("archivo fuera de la carpeta del juego")
+    try:
+        off = int(str(e["offset"]), 0)
+        if off < 0:
+            errs.append("«offset» negativo")
+    except ValueError:
+        errs.append("«offset» no es un número (usa 0x… o decimal)")
+    try:
+        a, b = bytes.fromhex(str(e["expect"])), bytes.fromhex(str(e["replace"]))
+        if not a or len(a) != len(b):
+            errs.append("«expect» y «replace» deben tener los mismos bytes (y no estar vacíos)")
+        elif a == b:
+            errs.append("«expect» y «replace» son iguales")
+    except ValueError:
+        errs.append("«expect» y «replace» deben ser hexadecimal")
+    return errs
+
+
+def _patch_bytes(e) -> tuple:
+    return int(str(e["offset"]), 0), bytes.fromhex(str(e["expect"])), bytes.fromhex(str(e["replace"]))
+
+
+def _read_at(path: str, off: int, n: int) -> bytes:
+    with open(path, "rb") as fh:
+        fh.seek(off)
+        return fh.read(n)
+
+
+def _write_at(path: str, off: int, data: bytes) -> None:
+    """Cambia unos bytes sin dejar el archivo a medias: copia, edita la copia y la pone en su sitio."""
+    tmp = path + ".gamefix-tmp"
+    shutil.copy2(path, tmp)
+    with open(tmp, "r+b") as fh:
+        fh.seek(off)
+        fh.write(data)
+    os.replace(tmp, path)
+
+
+def _apply_patches(recipe, gd, files, prev, bdir, report, dry_run):
+    """Parches binarios: solo si en el desplazamiento están justo los bytes esperados (o ya los nuevos). Antes del primer
+    cambio guarda el archivo original entero."""
+    edits = recipe.get("patch") or []
+    if not edits:
+        return
+    prev_files = {f["path"]: f for f in prev.get("files", [])}
+    by_path = {f["path"]: f for f in files}
+    todo = []
+    for e in edits:
+        rel = _safe_rel(str(e["file"]))
+        dst = os.path.join(gd, rel)
+        off, exp, rep = _patch_bytes(e)
+        if not os.path.isfile(dst):
+            raise FixError("No existe «%s» en el juego" % rel)
+        cur = _read_at(dst, off, len(exp))
+        if cur == rep:
+            report["patch_same"].append("%s @0x%X" % (rel, off))
+        elif cur == exp:
+            report["patch_changes"].append({"file": rel, "offset": "0x%X" % off, "old": exp.hex(" "), "new": rep.hex(" ")})
+            todo.append((rel, dst, off, rep))
+        else:
+            raise FixError("«%s» @0x%X no tiene los bytes esperados (%s, hay %s): es otra versión del archivo y no se toca"
+                           % (rel, off, exp.hex(" "), cur.hex(" ")))
+    if dry_run:
+        return
+    for rel, dst, off, rep in todo:
+        entry = by_path.get(rel)
+        if entry is None:
+            prevf = prev_files.get(rel)
+            entry = {"path": rel, "sha256": "", "had_original": True, "patch": True}
+            b = os.path.join(bdir, rel)
+            if not prevf and not os.path.exists(b):
+                os.makedirs(os.path.dirname(b), exist_ok=True)
+                shutil.copy2(dst, b)
+                report["backed_up"].append(rel)
+            files.append(entry)
+            by_path[rel] = entry
+        entry["patch"] = True
+        _write_at(dst, off, rep)
+    for rel in {r for r, _, _, _ in todo} | {str(e["file"]) for e in edits}:
+        rel = _safe_rel(rel)
+        if rel in by_path and by_path[rel].get("patch"):
+            by_path[rel]["sha256"] = sources.sha256(os.path.join(gd, rel))
+        elif rel not in by_path:  # ya estaba parcheado a mano: se anota para poder ver si cambia
+            files.append({"path": rel, "sha256": sources.sha256(os.path.join(gd, rel)), "had_original": False, "patch": True, "manual": True})
+            by_path[rel] = files[-1]
+
+
+def _patch_present(recipe: dict, game_dir: str) -> bool:
+    try:
+        for e in recipe.get("patch") or []:
+            off, _exp, rep = _patch_bytes(e)
+            p = os.path.join(game_dir, _safe_rel(str(e["file"])))
+            if not os.path.isfile(p) or _read_at(p, off, len(rep)) != rep:
+                return False
+        return True
+    except (FixError, OSError, KeyError, ValueError):
+        return False
+
+
 def _apply_ini(recipe, gd, plan, files, prev, bdir, report, dry_run):
     """Ediciones de .ini, después de copiar los archivos. Si el .ini lo trae el parche, se edita la copia ya puesta (en una
     prueba, la del parche). Si es del juego, se guarda el original entero antes del primer cambio. Devuelve lo cambiado con
@@ -332,7 +440,7 @@ def apply(recipe: dict, dry_run: bool = False, cfg: dict | None = None) -> dict:
             shutil.copy2(src["path"], os.path.join(tmp, os.path.basename(src["path"])))
         plan = build_plan(recipe, _src_root(recipe, tmp), gd) if recipe.get("install") else []
         report = {"recipe": recipe["id"], "game_dir": gd, "dry_run": dry_run, "copied": [], "same": [], "backed_up": [],
-                  "ini_changes": [], "ini_same": [], "launch_options": recipe.get("launch_options") or ""}
+                  "ini_changes": [], "ini_same": [], "patch_changes": [], "patch_same": [], "launch_options": recipe.get("launch_options") or ""}
         files = []
         owners = files_owned_by_others(recipe["id"], gd)
         for s_, rel in plan:
@@ -366,6 +474,7 @@ def apply(recipe: dict, dry_run: bool = False, cfg: dict | None = None) -> dict:
                     os.replace(tmpdst, dst)
             files.append(entry)
         ini_log = _apply_ini(recipe, gd, plan, files, prev, bdir, report, dry_run)
+        _apply_patches(recipe, gd, files, prev, bdir, report, dry_run)
     if not dry_run:
         st[recipe["id"]] = {"version": src.get("version") or recipe.get("version", ""), "source_sha256": src["sha256"],
                             "game_dir": gd, "applied_at": int(time.time()), "files": files, "ini": ini_log,
@@ -400,6 +509,22 @@ def undo(recipe: dict, dry_run: bool = False) -> dict:
     for f in rec["files"]:
         dst = abs_path(gd, f["path"], recipe.get("appid"))
         cur = sources.sha256(dst) if os.path.isfile(dst) else None
+        if f.get("patch"):
+            # parche binario: se devuelven solo esos bytes, en su sitio (el resto del archivo puede ser de una actualización)
+            if cur is None:
+                continue
+            for e in recipe.get("patch") or []:
+                if _safe_rel(str(e["file"])) != f["path"]:
+                    continue
+                off, exp, rep = _patch_bytes(e)
+                now = _read_at(dst, off, len(rep))
+                if now == rep:
+                    report.setdefault("patch_reverted", []).append("%s @0x%X" % (f["path"], off))
+                    if not dry_run:
+                        _write_at(dst, off, exp)
+                elif now != exp:
+                    report["kept_changed"].append(f["path"])
+            continue
         if f.get("ini") and cur is not None and cur != f["sha256"]:
             # .ini del juego que tocaste después: solo vuelven nuestras claves; lo demás que cambiaste se queda
             report.setdefault("ini_reverted", []).append(f["path"])
@@ -470,8 +595,10 @@ def _ini_present(recipe: dict, game_dir: str) -> bool:
 
 def already_present(recipe: dict, game_dir: str, cfg: dict | None = None) -> bool:
     """¿Está ya todo el parche en el juego (archivos idénticos y valores de .ini)? (puesto a mano antes de GameFix)."""
+    if not _patch_present(recipe, game_dir):
+        return False
     if not recipe.get("install"):
-        return bool(recipe.get("ini")) and _ini_present(recipe, game_dir)
+        return bool(recipe.get("ini") or recipe.get("patch")) and _ini_present(recipe, game_dir)
     if not _ini_present(recipe, game_dir):
         return False
     src = _offline_source(recipe, cfg or paths.load_config())
@@ -520,10 +647,10 @@ def merge_launch(current: str, wanted: str) -> str:
 def status(recipe: dict) -> dict:
     """Estado: no_instalado | sin_aplicar | ya_puesto (idéntico, puesto a mano) | aplicado | modificado (cambiado desde que se aplicó)."""
     out = {"id": recipe["id"], "name": recipe["name"], "game": recipe["game"], "appid": str(recipe["appid"]),
-           "launch_options": recipe.get("launch_options") or "", "ini": len(recipe.get("ini") or []),
+           "launch_options": recipe.get("launch_options") or "", "ini": len(recipe.get("ini") or []), "patch": len(recipe.get("patch") or []),
            "category": recipe.get("category", ""), "compat": recipe.get("compat") or {"status": "sin_probar"},
            "report": load_reports().get(recipe["id"]) or {}, "relations": relations(recipe),
-           "changes": {"install": len(recipe.get("install") or []), "ini": len(recipe.get("ini") or []),
+           "changes": {"install": len(recipe.get("install") or []), "ini": len(recipe.get("ini") or []), "patch": len(recipe.get("patch") or []),
                        "launch": bool(recipe.get("launch_options"))}}
     rec = load_state().get(recipe["id"])
     g, why = find(recipe)
@@ -567,7 +694,7 @@ def files_owned_by_others(rid: str, game_dir: str) -> dict:
     for oid, rec in load_state().items():
         if oid != rid and rec.get("game_dir") == game_dir:
             for f in rec.get("files", []):
-                if not f.get("ini"):
+                if not f.get("ini") and not f.get("patch"):
                     out[f["path"]] = oid
     return out
 
