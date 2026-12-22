@@ -11,7 +11,7 @@
     "c47-widescreen"
   ],
   "description": "Distribución de Steam Input a medida para el esquema WASD del mod de pantalla ancha: stick izquierdo mueve, derecho gira, RT dispara, LB botón derecho del ratón (menú contextual), A acción, X recargar, Y manos vacías, LT correr, cruceta arriba/abajo cambia de objeto (rueda), izquierda/derecha se inclina.",
-  "notes": "Las teclas salen del Hitman.cfg del mod de pantalla ancha (códigos de teclado DirectInput) y del perfil de Xpadder del mod «Controller Support» de JoylessJoker15; el esquema es nuestro. Escribe controller_xboxone.vdf y controller_xbox360.vdf en la carpeta de configuraciones de mando de Steam (config/<appid>) y marca «autosave» en su configset; guarda lo que hubiera antes y al deshacer lo devuelve. Steam la recoge al abrir el juego, sin reiniciar; si pide elegir entre «Cloud Layout» y «Local Layout», elige Local.",
+  "notes": "Las teclas salen del Hitman.cfg del mod de pantalla ancha (códigos de teclado DirectInput) y del perfil de Xpadder del mod «Controller Support» de JoylessJoker15; el esquema es nuestro. Escribe controller_xboxone.vdf y controller_xbox360.vdf en la carpeta de configuraciones de mando de Steam (config/<appid>) y marca «autosave» en su configset; guarda lo que hubiera antes y al deshacer lo devuelve. Steam la recoge al abrir el juego, sin reiniciar; si pide elegir entre «Cloud Layout» y «Local Layout», elige Local. Sensibilidad del stick derecho como ratón bajada a 35 (con la de por defecto el cursor del menú cruza la pantalla en una fracción de segundo).",
   "steaminput": {
     "titulo": "Hitman Codename 47 (GameFix)",
     "botones": {
@@ -35,6 +35,9 @@
       "RS_CLIC": "M, Mapa",
       "VER": "F1, Portátil",
       "MENU": "ESCAPE, Menú"
+    },
+    "raton": {
+      "sensitivity": "35"
     }
   },
   "compat": {
