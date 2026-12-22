@@ -1,0 +1,44 @@
+{
+  "id": "fo2-mando",
+  "name": "Mando para Fallout 2 (distribución de Steam Input)",
+  "game": "Fallout 2",
+  "appid": 38410,
+  "detect": [
+    "fallout2.exe"
+  ],
+  "category": "controles",
+  "description": "Juego de ratón: stick derecho mueve el cursor, RT clic izquierdo, LT clic derecho (cambia el cursor), stick izquierdo desplaza el mapa con las flechas, y los botones llevan los atajos de teclado más usados.",
+  "notes": "Las teclas son los atajos clásicos de la serie (I inventario, C personaje, P Pip-Boy, B cambiar mano, A terminar combate, Intro terminar turno, F6/F7 guardado y carga rápidos); no están leídas de un archivo del juego, sin confirmar. Escribe controller_xboxone.vdf y controller_xbox360.vdf en la carpeta de configuraciones de mando de Steam (config/<appid>) y marca «autosave» en su configset; guarda lo que hubiera antes y al deshacer lo devuelve. Steam la recoge al abrir el juego, sin reiniciar; si pide elegir entre «Cloud Layout» y «Local Layout», elige Local.",
+  "steaminput": {
+    "titulo": "Fallout 2 (GameFix)",
+    "botones": {
+      "LS_N": "UP_ARROW",
+      "LS_S": "DOWN_ARROW",
+      "LS_E": "RIGHT_ARROW",
+      "LS_O": "LEFT_ARROW",
+      "RT": "RATON_IZQ",
+      "LT": "RATON_DER",
+      "A": "RATON_IZQ",
+      "B": "RATON_DER",
+      "X": "B, Cambiar mano",
+      "Y": "I, Inventario",
+      "LB": "C, Personaje",
+      "RB": "P, Pip-Boy",
+      "CRUZ_N": "TAB, Automapa",
+      "CRUZ_E": "ENTER, Terminar turno",
+      "CRUZ_S": "A, Terminar combate",
+      "CRUZ_O": "W, Mapa del mundo",
+      "LS_CLIC": "S, Habilidades",
+      "RS_CLIC": "RATON_IZQ",
+      "VER": "F6, Guardado rápido",
+      "MENU": "ESCAPE, Menú"
+    }
+  },
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-22",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Atajos de teclado clásicos, sin leer de ningún archivo del juego. Con Fallout 2 se aplicó la distribución y Steam la cargó sin avisar; con un mando virtual el cursor del ratón parecía moverse, pero no logré pulsar Jugar en el lanzador ni llegar a partida: sin comprobar."
+  }
+}
