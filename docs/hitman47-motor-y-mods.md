@@ -52,3 +52,9 @@ Clonadas (copia superficial, solo lectura) en `~/Games/QAM/herramientas/referenc
 2. Posiciones de los botones del menú desde `Pack.SPK` (47tools/spkview como guía) → cruceta que salta entre opciones y flechas del teclado.
 3. Pantalla completa de menús: el menú es una escena 4:3 con cámara de interfaz; hay que ver su proyección (`InterfaceCamera`) y las constantes 0.75 que ya parchea `h1w.asi`.
 4. Consola del juego (`enableconsole`): listar comandos.
+
+## Menú por teclado (probado 22-12-2026, con órdenes de archivo del plugin en Debug)
+- El menú de C47 **sí se maneja con teclado**: en el menú principal **Intro** = «Start game»; en la lista de perfiles **Flecha abajo** selecciona y **Intro** acepta; en la lista de niveles igual (el elegido se resalta); luego **Intro** avanza el briefing (Mission, Target, Location, Equipment) y empieza la misión. Flecha derecha/Tab en el menú principal no muestran cambio visible.
+- El juego **recentra el cursor en (640,360) y toma la diferencia** (ve `SetCursorPos(640,360)`, `ClipCursor(0,0,1280,720)`; nunca `GetCursorPos`): el ratón solo funciona relativo y con ganancia propia del juego.
+- `c47-pad.asi` en modo menú: cruceta = flechas, A/Y = Intro, B/Start = Esc, RT = clic, sticks = cursor. Con `Debug=1` en `scripts/c47-pad.ini` hay sonda (`c47-pad-sonda.log`, máx. 600 líneas) y órdenes de prueba (`c47-pad-orden.txt`: `mover x y`, `clic`, `tecla sc`, `teclaex sc`).
+- Sin confirmar: que el mando real (vía Steam Input) llegue al plugin con el juego en primer plano; el modo partida; si hace falta «Intro» en pantallas de pausa/opciones.

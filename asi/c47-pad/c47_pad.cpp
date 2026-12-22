@@ -1,6 +1,7 @@
 // c47-pad.asi — mando (XInput) para Hitman: Codename 47. Plugin de ThirteenAG Ultimate ASI Loader (va en scripts/).
 // Traduce el mando a teclado y ratón con SendInput (ratón relativo), con velocidades propias:
-//   - Modo MENÚ (al arrancar): stick izquierdo o derecho = cursor, A = clic izq., X = clic der., B = Esc, cruceta = flechas, Start = Esc.
+//   - Modo MENÚ (al arrancar): cruceta = flechas (el menú del juego se maneja con Abajo/Arriba + Intro), A = Intro, B = Esc, Start = Esc,
+//     sticks = cursor, RT = clic izq., X = clic der.
 //   - Modo PARTIDA: stick izq. = W A S D, stick der. = mirar, RT = disparo, LB = clic der., A = E (acción), B = Espacio, X = R, Y = Q,
 //     LT = Mayús (correr), RB = T, L3 = B (prismáticos), R3 = M (mapa), cruceta ▲▼ = rueda, ◀▶ = Z/X (inclinarse), Start = Esc.
 //   - Ver/Back cambia entre los dos modos.
@@ -134,6 +135,7 @@ static DWORD WINAPI Orders(LPVOID) {
             int a = 0, b = 0;
             if (sscanf(buf[i], "mover %d %d", &a, &b) == 2) { SetCursorPos(a, b); DLog("orden mover %d,%d", a, b); }
             else if (!strncmp(buf[i], "clic", 4)) { Mouse(MOUSEEVENTF_LEFTDOWN); Sleep(80); Mouse(MOUSEEVENTF_LEFTUP); DLog("orden clic"); }
+            else if (sscanf(buf[i], "teclaex %d", &a) == 1) { Key((WORD)a, true, true); Sleep(60); Key((WORD)a, false, true); DLog("orden teclaex %d", a); }
             else if (sscanf(buf[i], "tecla %d", &a) == 1) { Key((WORD)a, true); Sleep(60); Key((WORD)a, false); DLog("orden tecla %d", a); }
             Sleep(250);
         }
@@ -170,12 +172,12 @@ static DWORD WINAPI Loop(LPVOID) {
             // solo vale el movimiento relativo; la ganancia del puntero es del juego, de ahí CursorSpeed alto.
             LONG dx = (LONG)lroundf(cx * g_cursor), dy = (LONG)lroundf(-cy * g_cursor);
             if (dx || dy) Mouse(MOUSEEVENTF_MOVE, dx, dy);
-            FollowBtn(aL, B(0x1000) || p.rt > 128, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP);
+            FollowBtn(aL, p.rt > 128, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP);   // RT = clic (el cursor es opcional)
             FollowBtn(xL, B(0x4000), MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP);
             FollowKey(escK, B(0x2000) || B(0x10), 0x01);
             FollowKey(upK, B(0x1), 0x48, true); FollowKey(dnK, B(0x2), 0x50, true);
             FollowKey(zK, B(0x4), 0x4B, true); FollowKey(xK, B(0x8), 0x4D, true);
-            FollowKey(entK, B(0x8000), 0x1C);
+            FollowKey(entK, B(0x1000) || B(0x8000), 0x1C);   // A / Y = Intro: acepta (probado: Abajo + Intro recorren perfil, nivel y briefing)
         } else {
             FollowKey(wK, ly > 0.25f, 0x11); FollowKey(sK, ly < -0.25f, 0x1F);
             FollowKey(aK, lx < -0.25f, 0x1E); FollowKey(dK, lx > 0.25f, 0x20);
