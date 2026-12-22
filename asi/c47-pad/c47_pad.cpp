@@ -78,7 +78,7 @@ static void RingAdd(int k, int a, int b, int c, int d) { if (!g_traza_ring) retu
 static void RingDump() {
     char fn[MAX_PATH]; snprintf(fn, sizeof fn, "%sc47-pad-anillo.log", g_dir); FILE *f = fopen(fn, "w"); if (!f) return;
     LONG n = g_ringN; LONG from = n > 8192 ? n - 8192 : 0; DWORD t0 = g_ring[from & 8191].t;
-    for (LONG i = from; i < n; ++i) { Ev &e = g_ring[i & 8191]; const char *kn = e.k == 0 ? "vp-orig" : e.k == 1 ? "vp-final" : e.k == 2 ? "clear" : "scissor"; fprintf(f, "%6lu %s %d %d %d %d\n", (unsigned long)(e.t - t0), kn, e.a, e.b, e.c, e.d); }
+    for (LONG i = from; i < n; ++i) { Ev &e = g_ring[i & 8191]; const char *kn = e.k == 0 ? "vp-orig" : e.k == 1 ? "vp-final" : e.k == 2 ? "clear" : e.k == 4 ? "swap-brillo" : e.k == 5 ? "swap-rva" : "scissor"; fprintf(f, "%6lu %s %d %d %d %d\n", (unsigned long)(e.t - t0), kn, e.a, e.b, e.c, e.d); }
     fclose(f);
 }
 static volatile LONG g_cV2 = 0, g_cV3 = 0, g_cV3v = 0; static float g_sample[6][3]; static int g_nSample = 0;
@@ -121,6 +121,20 @@ listo:
 }
 typedef void (WINAPI *PClear)(unsigned); static PClear r_Clear = 0;
 static void WINAPI h_Clear(unsigned m) { RingAdd(2, (int)m, 0, 0, 0); r_Clear(m); }
+typedef BOOL (WINAPI *PSwap)(HDC); static PSwap r_Swap = 0;
+static int g_paintSkip = 0;   // PaintSwap=1: no presenta el SwapBuffers que hace el manejador de WM_PAINT del renderer (presenta el búfer sin dibujar)
+static BOOL WINAPI h_Swap(HDC dc) {
+    void *ra = __builtin_return_address(0); HMODULE rm = GetModuleHandleA("RenderOpenGL.dll"); DWORD rva = rm ? (DWORD)((char *)ra - (char *)rm) : 0;
+    bool paint = rva == 0x4D5F;   // retorno dentro del manejador de WM_PAINT (análisis estático, sin confirmar en ejecución)
+    RingAdd(5, (int)rva, paint ? 1 : 0, 0, 0);
+    if (paint && g_paintSkip) return TRUE;
+    if (g_traza_ring) {   // brillo medio de 25 puntos del búfer trasero antes de presentar: delata fotogramas negros o a medio dibujar
+        static void (WINAPI *rp)(int, int, int, int, unsigned, unsigned, void *) = 0;
+        if (!rp) rp = (void (WINAPI *)(int, int, int, int, unsigned, unsigned, void *))GetProcAddress(GetModuleHandleA("opengl32.dll"), "glReadPixels");
+        if (rp) { int sum = 0, n = 0; for (int j = 0; j < 5; ++j) for (int i = 0; i < 5; ++i) { unsigned char px[4] = {0, 0, 0, 0}; rp(160 + i * 240, 90 + j * 135, 1, 1, 0x1908, 0x1401, px); sum += px[0] + px[1] + px[2]; ++n; } RingAdd(4, sum / (3 * n), 0, 0, 0); }
+    }
+    return r_Swap(dc);
+}
 static double g_or[6]; static int g_orN = 0;
 static void WINAPI h_Ortho(double l, double r, double b, double t, double n, double f) {
     if (g_trace >= 1 && g_trace < 90) { ++g_trace; DLog("T ortho(%g,%g,%g,%g)", l, r, b, t); }
@@ -214,8 +228,8 @@ static void PatchModule(HMODULE m, const char *name) {
     IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(b + dh->e_lfanew);
     DWORD rva = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress; if (!rva) return;
     for (IMAGE_IMPORT_DESCRIPTOR *d = (IMAGE_IMPORT_DESCRIPTOR *)(b + rva); d->Name; ++d) {
-        bool gl = _stricmp((char *)(b + d->Name), "OPENGL32.dll") == 0;
-        if (!gl && _stricmp((char *)(b + d->Name), "USER32.dll") != 0) continue;
+        bool gl = _stricmp((char *)(b + d->Name), "OPENGL32.dll") == 0; bool gd = _stricmp((char *)(b + d->Name), "GDI32.dll") == 0;
+        if (!gl && !gd && _stricmp((char *)(b + d->Name), "USER32.dll") != 0) continue;
         IMAGE_THUNK_DATA *ot = (IMAGE_THUNK_DATA *)(b + (d->OriginalFirstThunk ? d->OriginalFirstThunk : d->FirstThunk));
         IMAGE_THUNK_DATA *ft = (IMAGE_THUNK_DATA *)(b + d->FirstThunk);
         for (; ot->u1.AddressOfData; ++ot, ++ft) {
@@ -237,7 +251,8 @@ static void PatchModule(HMODULE m, const char *name) {
                 else if (g_traza && !strcmp(fn, "glDrawPixels")) { nw = (void *)h_Draw; keep = (void **)&r_Draw; }
                 else if (g_traza_ring && !strcmp(fn, "glClear")) { nw = (void *)h_Clear; keep = (void **)&r_Clear; }
                 else if (!strcmp(fn, "glOrtho")) { nw = (void *)h_Ortho; keep = (void **)&r_Ortho; }
-            } else if (!strcmp(fn, "GetCursorPos")) { nw = (void *)h_Get; keep = (void **)&r_Get; }
+            } else if (gd) { if ((g_traza_ring || g_paintSkip) && !strcmp(fn, "SwapBuffers")) { nw = (void *)h_Swap; keep = (void **)&r_Swap; } }
+            else if (!strcmp(fn, "GetCursorPos")) { nw = (void *)h_Get; keep = (void **)&r_Get; }
             else if (!strcmp(fn, "SetCursorPos")) { nw = (void *)h_Set; keep = (void **)&r_Set; }
             else if (!strcmp(fn, "ClipCursor")) { nw = (void *)h_Clip; keep = (void **)&r_Clip; }
             else if (!strcmp(fn, "ShowCursor")) { nw = (void *)h_Show; keep = (void **)&r_Show; }
@@ -361,10 +376,10 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID) {
         g_cursor = GetPrivateProfileIntA("PAD", "CursorSpeed", 25, ini);
         g_dead = GetPrivateProfileIntA("PAD", "DeadzonePercent", 22, ini) / 100.f;
         g_debug = GetPrivateProfileIntA("PAD", "Debug", 0, ini) != 0;
-        g_traza = GetPrivateProfileIntA("PAD", "Traza", 0, ini) != 0; g_traza_ring = GetPrivateProfileIntA("PAD", "Anillo", 0, ini) != 0;
+        g_traza = GetPrivateProfileIntA("PAD", "Traza", 0, ini) != 0; g_traza_ring = GetPrivateProfileIntA("PAD", "Anillo", 0, ini) != 0; g_paintSkip = GetPrivateProfileIntA("PAD", "PaintSwap", 0, ini);
         g_menuMode = GetPrivateProfileIntA("PAD", "MenuFit", 1, ini); g_menuFit = g_menuMode != 0;
         g_zoom2d = GetPrivateProfileIntA("PAD", "Zoom2D", 4, ini);
-        if (g_debug || g_menuFit || g_traza_ring) CreateThread(0, 0, Probe, 0, 0, 0);
+        if (g_debug || g_menuFit || g_traza_ring || g_paintSkip) CreateThread(0, 0, Probe, 0, 0, 0);
         if (g_debug) CreateThread(0, 0, Orders, 0, 0, 0);
         CreateThread(0, 0, Loop, 0, 0, 0);
     }

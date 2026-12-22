@@ -87,3 +87,10 @@ Banco: `tools/c47_banco.py` (lanza el juego, salta intros con Esc, mide el arte 
 - **El clic necesita pulsación sostenida (~0,2 s):** `xdotool click` instantáneo se ignora (el juego sondea el botón); con `mousedown`, 0,2 s, `mouseup` abre «Start game». `RT` en el plugin mantiene el botón mientras se pulsa, así que vale.
 - Errata: el hook `glVertex3fv` (necesario para el zoom) estaba condicionado a Debug en dedd7b2 → sin Debug **no** ampliaba; corregido (las trazas pesadas pasan a `Traza=1`).
 - Informe de agentes: `~/Games/QAM/herramientas/informes/agente-2-pantallas.md` (el cuadro 640×480 es `(W-640)/2,(H-480)/2` en enteros en HitmanDlc: `SUB EAX,0x280`/`0x1e0`; el briefing usa viewports/scissors de ScrollArea y mapa que deben escalarse igual que los vértices) y `agente-3-parpadeo.md`.
+
+## Parpadeo al iniciar misión / abrir Opciones (23-12-2026) — sin resolver
+- Sigue con `MenuFit=0` → no lo causa nuestra ampliación.
+- Anillo de eventos (`Anillo=1`, orden `volcar`, `c47-pad-anillo.log`): el juego presenta ~40 fps constantes (máx. 96 ms entre swaps, 3 huecos >60 ms en 24 s); todos los `SwapBuffers` vienen de `Present` (RVA 0x4915 de RenderOpenGL); **ninguno** del manejador de `WM_PAINT` (RVA 0x4D5F) → hipótesis «WM_PAINT presenta búfer vacío» sin apoyo en esa captura.
+- Brillo medio (25 puntos del búfer trasero) sin oscilaciones fotograma a fotograma en el arranque de misión; hay tramos casi negros de ~4–7 s (carga) con brillo estable 1–2.
+- Ventanas de X estables al abrir/cerrar Opciones.
+- `PaintSwap=1` omite los swaps de WM_PAINT (no usado: no se observaron). Informe estático: `informes/agente-7-arquitectura.md` §7.
