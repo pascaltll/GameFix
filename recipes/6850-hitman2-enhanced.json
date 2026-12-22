@@ -1,0 +1,17 @@
+{
+  "id": "hitman2-enhanced",
+  "name": "Hitman 2 Enhanced (pantalla ancha, menús y fps)",
+  "game": "Hitman 2: Silent Assassin",
+  "appid": 6850,
+  "detect": ["hitman2.exe"],
+  "description": "Hace que Hitman 2 use la pantalla completa a 1920×1080 (o la que elijas) en vez de 800×600 en 4:3, agranda los menús y el resumen de misión, y arregla los fallos a muchos fps (juego congelado, reloj lento). Funciona en memoria: no modifica ningún archivo del juego, solo añade d3d8.dll y h2e.ini junto a hitman2.exe. Reconoce la versión del juego por su hash y, si no es una conocida, no hace nada.",
+  "notes": "En el menú principal, F10 abre una página para elegir resolución, modo de pantalla, campo de visión y límite de fps (resolución y modo se aplican al reiniciar). Por defecto el límite de fps es el refresco de la pantalla (120 en la Ally). Para una tele o monitor, F10 y elige su resolución; la lista sale de los modos que esa pantalla anuncia. Los menús siguen en 4:3 con bandas a los lados. Las fuentes nítidas (hdfonts) las genera el instalador de Windows con los archivos del juego y no van incluidas. Probado con Steam 1.0.0.277.",
+  "source": {"type": "github-release", "repo": "VictorG238/Hitman2Enhanced", "tag": "v0.9.0", "asset": "Hitman2Enhanced-0.9.0.zip"},
+  "install": [{"from": "d3d8.dll", "to": "."}, {"from": "h2e.ini", "to": "."}],
+  "ini": [{"file": "Hitman2.ini", "section": "", "key": "Resolution", "value": "1920x1080"}],
+  "launch_options": "WINEDLLOVERRIDES=\"d3d8=n,b\" %command%",
+  "links": ["https://github.com/VictorG238/Hitman2Enhanced", "https://www.moddb.com/mods/hitman-2-enhanced"],
+  "category": "graficos",
+  "compat": {"status": "sin_probar", "tested": "2026-12-22", "device": "ROG Ally (Bazzite)", "game_version": "Steam 1.0.0.277",
+             "notes": "Comprobado por el registro del propio mod (h2e.log): reconoce el hitman2.exe de Steam, aplica los parches de resolución, reloj y menús, abre el dispositivo gráfico a 1920×1080 en pantalla completa y limita a 120 fps. Sin confirmar a mano: cómo se ve y se juega."}
+}

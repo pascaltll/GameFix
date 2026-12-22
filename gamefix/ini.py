@@ -9,7 +9,7 @@ _SEC = re.compile(r"^\s*\[([^\]]*)\]\s*$")
 
 
 def _key_re(key: str):
-    return re.compile(r"^(\s*)(" + re.escape(key) + r")(\s*=\s*)(.*?)(\s*)$", re.IGNORECASE)
+    return re.compile(r"^(\s*)(" + re.escape(key) + r")(\s*=\s*|\s+)(.*?)(\s*)$", re.IGNORECASE)
 
 
 def _split(text: str):

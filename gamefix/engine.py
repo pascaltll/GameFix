@@ -49,6 +49,9 @@ def validate_recipe(r: dict) -> list:
         to = str(st.get("to", ""))
         if to.startswith("/") or ".." in to.replace("\\", "/").split("/"):
             errs.append("paso %d: destino fuera de la carpeta del juego" % (i + 1))
+        base = os.path.basename(str(st["from"]).replace("\\", "/"))
+        if "*" not in base and "." in base and os.path.basename(to.replace("\\", "/").rstrip("/")) == base:
+            errs.append("paso %d: «to» es una CARPETA de destino, no el nombre del archivo (usa «.» para la raíz del juego): «%s» crearía una carpeta llamada «%s»" % (i + 1, to, base))
     if r.get("source") and r["source"].get("type") not in ("local", "github-release", "url"):
         errs.append("fuente desconocida")
     if r.get("source", {}).get("type") == "url" and not (str(r["source"].get("url", "")).startswith("https://")
