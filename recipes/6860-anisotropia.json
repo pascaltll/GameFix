@@ -1,0 +1,20 @@
+{
+  "id": "bm-anisotropia",
+  "name": "Texturas más nítidas (anisotropía 16x)",
+  "game": "Hitman: Blood Money",
+  "appid": 6860,
+  "detect": [
+    "HitmanBloodMoney.exe"
+  ],
+  "category": "graficos",
+  "description": "Suelos y paredes vistos de lado se ven nítidos en vez de borrosos. No toca ningún archivo del juego.",
+  "notes": "El juego pide anisotropía 1 en sus shaders; DXVK la fuerza a 16. Puede afectar a algún efecto de pantalla: si se ve raro, quitar.",
+  "launch_options": "DXVK_CONFIG=\"d3d9.samplerAnisotropy = 16\" %command%",
+  "compat": {
+    "tested": "2026-12-23",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "status": "sin_probar",
+    "notes": "Borrador sin probar en el juego."
+  }
+}

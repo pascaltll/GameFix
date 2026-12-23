@@ -7,8 +7,8 @@
     "HitmanBloodMoney.exe"
   ],
   "category": "controles",
-  "description": "Blood Money no tiene mando propio. Esta receta pone una distribución de Steam Input hecha a su medida: stick izquierdo mueve, derecho mira, RT dispara, LT mira por la mira, A acción, X recargar, cruceta para elegir arma, LB correr.",
-  "notes": "Escribe controller_xboxone.vdf y controller_xbox360.vdf en la carpeta de configuraciones de mando de Steam (config/6860) y marca «autosave» en su configset; guarda lo que hubiera antes y al deshacer lo devuelve. Steam la recoge al abrir el juego (sin reiniciar). Para cambiarla a mano: Steam › Configurar mando del juego. Las teclas son las que trae el juego por defecto (WASD, Mayús correr, R recargar, clic disparar, X mira, 1-7 armas); qué hacen exactamente G y E en el HUD sin confirmar. La primera vez que abras el juego, Steam puede mostrar «Controller Conflict» (distribución en la nube distinta de la local): elige «Local Layout» y Continuar (sobrescribe tu copia en la nube de la distribución de este juego).",
+  "description": "Sticks para mover y mirar, RT dispara, LT guarda el arma (mantener: inventario), A acción, B agacharse, Y recoger, LB/RB rueda. Mismo reparto que Hitman 2.",
+  "notes": "Teclas según el manual oficial de PC. La tecla Q y las flechas en los menús no salen en él: sin confirmar. La primera vez Steam puede mostrar «Controller Conflict»: elige «Local Layout» (sobrescribe la copia en la nube de esta distribución).",
   "steaminput": {
     "titulo": "Hitman Blood Money (GameFix)",
     "botones": {
@@ -17,28 +17,34 @@
       "LS_E": "D",
       "LS_O": "A",
       "RT": "RATON_IZQ",
-      "LT": "X",
-      "A": "SPACE, Acción",
-      "B": "G",
+      "LT": "RATON_DER",
+      "A": [
+        "E, Acción",
+        "RETURN"
+      ],
+      "B": "LEFT_CONTROL, Agacharse",
       "X": "R, Recargar",
-      "Y": "E",
-      "LB": "LEFT_SHIFT, Correr",
-      "RB": "5, Fusil de francotirador",
-      "CRUZ_N": "2, Pistolas",
-      "CRUZ_E": "3, Subfusil",
-      "CRUZ_S": "4, Fusil de asalto",
-      "CRUZ_O": "1, Cuerpo a cuerpo",
-      "LS_CLIC": "7, Moneda",
-      "RS_CLIC": "6, Prismáticos",
-      "VER": "TAB",
+      "Y": "SPACE, Recoger",
+      "LB": "RUEDA_ARRIBA",
+      "RB": "RUEDA_ABAJO",
+      "LS_CLIC": "LEFT_SHIFT, Correr",
+      "RS_CLIC": "X, Mira",
+      "CRUZ_N": "UP_ARROW",
+      "CRUZ_S": [
+        "DOWN_ARROW",
+        "G, Soltar o lanzar"
+      ],
+      "CRUZ_O": "LEFT_ARROW",
+      "CRUZ_E": "RIGHT_ARROW",
+      "VER": "M, Mapa",
       "MENU": "ESCAPE, Menú"
     }
   },
   "compat": {
-    "status": "funciona",
-    "tested": "2026-12-22",
+    "tested": "2026-12-23",
     "device": "ROG Ally (Bazzite)",
     "game_version": "Steam",
-    "notes": "Comprobado con un mando virtual: Steam carga la distribución sin reiniciar (un botón puesto a Escape sale del menú), y en partida stick izquierdo mueve y derecho mira. Cruceta, disparo y mira sin verificar a la vista; qué hacen B (G) e Y (E) en el HUD sin confirmar."
+    "status": "sin_probar",
+    "notes": "Sustituye a la anterior, que no tenía agacharse ni inventario. Sin probar en el juego."
   }
 }
