@@ -1,0 +1,46 @@
+{
+  "id": "mp2-espanol",
+  "name": "Español (textos, voces en inglés)",
+  "appid": 12150,
+  "game": "Max Payne 2: The Fall of Max Payne",
+  "detect": [
+    "maxpayne2.exe"
+  ],
+  "category": "contenido",
+  "description": "Pone en español los menús, los subtítulos, las viñetas y las pantallas de carga de Max Payne 2, y activa los subtítulos. Las voces siguen en inglés.",
+  "links": [
+    "https://www.nexusmods.com/maxpayne2thefallofmaxpayne/mods/10"
+  ],
+  "notes": "Mod «Subtitulos e Interfaz de Usuario en ESP» de Nexus, que GameFix no reparte: descárgalo tú (hace falta cuenta) y déjalo en ~/.local/share/gamefix/mods. No sustituye MP2_English.ras: se copia al lado como MP2_B_Espanol.ras (360 MB), porque el juego lee los .ras por orden alfabético y gana el primero. Al deshacer se borra ese archivo y vuelve el inglés. Los avisos de teclas (F9 al morir, consejos) los cambia aparte «mp2-espanol-mando».",
+  "source": {
+    "type": "local",
+    "file": "MP2-10-1-0-1705600395.7z",
+    "sha256": "1898cbb7901d4b497606f9f92a1ed5fd5f59e49eec0d5b472e6ec38eafd05ffc",
+    "version": "1.0",
+    "only": [
+      "mp2_English.ras"
+    ],
+    "help": "https://www.nexusmods.com/maxpayne2thefallofmaxpayne/mods/10?tab=files"
+  },
+  "install": [
+    {
+      "from": "mp2_English.ras",
+      "as": "MP2_B_Espanol.ras"
+    }
+  ],
+  "ini": [
+    {
+      "file": "@wine/Documents/Max Payne 2 Savegames/settings.ini",
+      "section": "Other Settings",
+      "key": "Subtitles Toggle",
+      "value": "1"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-23",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Aplicar y deshacer probado con el motor sobre una copia del juego. Sin confirmar dentro del juego."
+  }
+}

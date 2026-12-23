@@ -2,7 +2,7 @@
 """Dibuja la capa transparente «mando con etiquetas» de un juego y la guarda en gamefix/datos/<nombre>-capa.z
 (BGRA, de arriba abajo, comprimida con zlib). Solo se usa al desarrollar (necesita Pillow y Noto Sans Condensed).
 La capa es dibujo propio; el fondo del juego NO se guarda aquí: GameFix lo lee de la instalación del usuario.
-Uso: python3 tools/dibujo_mando.py <juego>   (juegos: mp2)"""
+Uso: python3 tools/dibujo_mando.py <juego>   (juegos: mp2, mp2-ayuda)"""
 import os
 import sys
 import zlib
@@ -11,13 +11,19 @@ from PIL import Image, ImageDraw, ImageFont
 DATOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gamefix", "datos")
 FUENTE = "/usr/share/fonts/google-noto/NotoSans-Condensed%s.ttf"
 
+MP2 = dict(izq=[("LT", ["Tiempo bala"]), ("LB", ["Siguiente", "arma"]), ("LS", ["Mover", "clic: agacharse"]), ("DP", ["Armas", "abajo: cargar"])],
+           der=[("RT", ["Disparar"]), ("RB", ["Lanzarse", "(+ dirección)"]), ("RS", ["Mirar", "clic: golpe"])],
+           botones=[("Y", "Usar · zoom"), ("X", "Recargar"), ("B", "Calmantes"), ("A", "Saltar")],
+           leyenda=["Cruceta: arriba pistolas · der. escopetas · izq. subfusiles", "Cruceta abajo: carga rápida · Al morir, A carga",
+                    "View: guardado rápido · Menú: menú del juego"])
+
 JUEGOS = {
     # canvas = área visible con la proporción con la que el juego estira el fondo; out = tamaño del archivo del fondo
-    "mp2": dict(canvas=(1280, 800), out=(1024, 512), panel=(716, 92, 1264, 668), k=0.9, fs=19,
-                izq=[("LT", ["Esquiva", "(shootdodge)"]), ("LB", ["Tiempo bala"]), ("LS", ["Mover", "clic: agacharse"]), ("DP", ["Armas", "arriba: la mejor"])],
-                der=[("RT", ["Disparar"]), ("RB", ["Guardado", "rápido"]), ("RS", ["Apuntar", "clic: golpe"])],
-                botones=[("Y", "Usar · zoom"), ("X", "Recargar"), ("B", "Analgésicos"), ("A", "Saltar")],
-                leyenda=["Cruceta: izq./der. cambian de arma", "Ver: pausa · Menú: menú principal", "En pausa, RB carga la partida rápida"]),
+    # Max Payne 2 muestra su textura de 1024x512 en 640x480 unidades: el lienzo es 4:3 para que el mando no salga estirado.
+    "mp2": dict(canvas=(1280, 960), out=(1024, 512), panel=(716, 150, 1264, 700), k=0.82, fs=19, hueco=168, **MP2),
+    "mp2-ayuda": dict(canvas=(1280, 960), out=(1024, 512), panel=(80, 80, 1200, 890), k=1.75, fs=31, hueco=172, ky=1.8, cy=335, **dict(
+        MP2, leyenda=["Cruceta: arriba pistolas · derecha escopetas · izquierda subfusiles", "Cruceta abajo: carga rápida · Al morir, A carga la partida",
+                      "View: guardado rápido · Menú: menú del juego · B: volver"])),
 }
 
 
@@ -38,7 +44,8 @@ def dibujar(nombre):
     d.rounded_rectangle((x0, y0, x1, y1), 18, fill=(6, 8, 10, 150), outline=(120, 120, 116, 160), width=2)
     cx = (x0 + x1) // 2
     d.text((cx, y0 + 12), "MANDO", font=f(fs + 5, True), fill=TXT, anchor="ma")
-    cy = y0 + 250
+    cy = y0 + c.get("cy", 250)
+    ky = c.get("ky", 1)  # separación vertical de los rótulos
     k = c["k"]
     P = lambda x, y: (cx + x * k, cy + y * k)
     R = lambda a, b, cc, dd: (cx + a * k, cy + b * k, cx + cc * k, cy + dd * k)
@@ -74,15 +81,14 @@ def dibujar(nombre):
     for x in (-16, 16):
         d.ellipse(R(x - 7, -21, x + 7, -7), fill=(18, 18, 20, 255), outline=LINE, width=2)
     lh = fs + 4
-    L = cx - 150 * k - 8
-    Rr = cx + 150 * k + 8
+    L = cx - c.get("hueco", 150) * k - 8
+    Rr = cx + c.get("hueco", 150) * k + 8
     ANCLA = {"LT": P(-100, -90), "LB": P(-146, -59), "LS": P(-100, -14), "DP": P(dx - 24, dy + 4),
              "RT": P(100, -90), "RB": P(146, -59), "RS": P(60, 44)}
     Y = {"LT": -150, "LB": -92, "LS": -26, "DP": 52, "RT": -150, "RB": -92, "RS": 62}
 
     def etiqueta(clave, lineas, lado):
-        yy = cy + Y[clave] * k + (0 if clave not in ("LS", "RS") else -lh // 2)
-        yy = cy + Y[clave]
+        yy = cy + Y[clave] * ky
         for i, t in enumerate(lineas):
             d.text((L if lado == "l" else Rr, yy + i * lh), t, font=fb if i == 0 else fl, fill=TXT, anchor="ra" if lado == "l" else "la")
         ex = L + 4 if lado == "l" else Rr - 4
@@ -92,16 +98,16 @@ def dibujar(nombre):
     for cl, ls in c["der"]:
         etiqueta(cl, ls, "r")
     # lista de botones de cara, a la derecha, entre RB y RS
-    by0 = cy - 44
+    by0 = cy - 44 * ky
     for i, (l, t) in enumerate(c["botones"]):
         yy = by0 + i * (lh - 1)
         d.text((Rr, yy), l, font=fb, fill=COL[l] + (255,))
-        d.text((Rr + 20, yy), t, font=fl, fill=TXT)
+        d.text((Rr + fs + 1, yy), t, font=fl, fill=TXT)
     # leyenda inferior
-    ly = cy + 175
+    ly = cy + 175 * ky
     d.line((x0 + 22, ly, x1 - 22, ly), fill=(120, 120, 116, 150), width=1)
     for i, t in enumerate(c["leyenda"]):
-        d.text((x0 + 22, ly + 14 + i * (lh + 4)), t, font=f(fs - 1) if False else fl, fill=(206, 204, 196, 255))
+        d.text((x0 + 22, ly + 14 + i * (lh + 4)), t, font=fl, fill=(206, 204, 196, 255))
     ow, oh = c["out"]
     small = ov.convert("RGBa").resize((ow, oh), Image.LANCZOS).convert("RGBA")
     raw = bytearray()

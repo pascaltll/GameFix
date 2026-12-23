@@ -1,0 +1,45 @@
+{
+  "id": "mp2-menu-169",
+  "name": "Menú a pantalla completa (16:9)",
+  "game": "Max Payne 2: The Fall of Max Payne",
+  "appid": 12150,
+  "detect": [
+    "maxpayne2.exe"
+  ],
+  "category": "graficos",
+  "requires": [
+    "mp2-widescreenfix"
+  ],
+  "description": "El menú de inicio y el de pausa llenan la pantalla 16:9, sin barras negras y sin estirar el dibujo. El texto, el cursor y los controles se quedan en su sitio.",
+  "notes": "Los fondos originales traen franjas negras arriba y abajo y el juego los dibuja en el centro 4:3. GameFix fabrica en tu equipo fondos anchos (MP2_Menu169.ras, 38 MB) con los de tu juego, cambia seis nombres de archivo en el guion del menú (353 bytes de MP2_Data.ras) y reescribe una función de 112 bytes de X_BasicModesMFC.dll para que esos fondos se dibujen a todo el ancho. Al deshacer vuelven los bytes originales. Si otra versión del juego no coincide, no toca nada. Las pantallas «Loading» y «Exiting» siguen en 4:3. La necesita «mp2-menu-mando», que cambia además la página «How to Play» por el dibujo del mando.",
+  "patch": [
+    {
+      "file": "MP2_Data.ras",
+      "offset": "0x1107EFE1",
+      "length": 353,
+      "expect_sha256": "750abc1d33ec3729d7662dc7104186dedfa72be798688a0f1ada35c2e4549dbf",
+      "derive": "mp2-menu-169",
+      "marca": "Menu_bg_Mainm169.tga"
+    },
+    {
+      "file": "X_BasicModesMFC.dll",
+      "offset": "0x1180",
+      "length": 112,
+      "expect_sha256": "28bfd4153e90c6f04408e1552311a59f549ea52b08ef8b115ce86eb84af8172c",
+      "replace": "56 8b f1 80 be b1 01 00 00 00 75 62 8d 86 cb 01 00 00 8b 50 10 83 78 14 10 72 02 8b 00 57 80 7c 10 fb 39 9c 6a 00 68 00 00 00 20 68 00 00 00 04 6a 00 90 8d 7e 05 50 8b cf ff 15 08 f1 02 10 8d 86 61 01 00 00 c7 00 00 00 20 44 c7 40 04 00 00 f0 43 9d 75 0d c7 00 00 00 56 44 c7 40 44 00 00 d8 c2 8b 4e 01 8b 07 51 8b cf ff 50 08 5f 5e c3"
+    }
+  ],
+  "generate": [
+    {
+      "type": "mp2-menu169-ras",
+      "as": "MP2_Menu169.ras"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-23",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Aplicar y deshacer probado con el motor sobre una copia del juego. Sin confirmar dentro del juego."
+  }
+}

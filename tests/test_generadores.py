@@ -55,16 +55,24 @@ class RecetaTest(unittest.TestCase):
 
 
 class DerivadosTest(unittest.TestCase):
-    def test_minificar(self):
-        self.assertEqual(g.minificar_guion(b"\t\ta = 1;\r\n\r\n   \r\n\t\t\tb = 2; \r\n"), b"a = 1;\r\nb = 2;\r\n")
-
     def test_menu_mp2_igual_largo_y_con_fondo(self):
-        orig = (b"\t\t\t[Menu]\r\n\t\t\t{\r\n" + b"\t\t\t\tName = GCID_MOUSESETTINGS;\r\n\r\n" * 3 + b"\t\t\t\t[Back]\r\n" + b"\t\t\t\t\t\t\r\n" * 80 + b"\t\t\t}\r\n")
-        new = g.mp2_menu_mando(orig, "bitmaps\\Menu_bg_Mando.tga")
+        orig = b"Name = GCID_MOUSESETTINGS;\r\n" + b"x" * 5000
+        new = g.mp2_menu_mando(orig, "bitmaps\\Menu_bg_Ma169.tga")
         self.assertEqual(len(new), len(orig))
-        self.assertIn(b"Velocidad del stick", new)
-        self.assertIn(b'Background = "bitmaps\\Menu_bg_Mando.tga";', new)
-        self.assertIn(b"MENUID_TOGGLE_INVERT_JOYSTICK", new)
+        self.assertIn(b'Background = "bitmaps\\Menu_bg_Ma169.tga";', new)
+        for ident in (b"MENUID_SLIDER_MOUSE_X", b"MENUID_SLIDER_MOUSE_Y", b"MENUID_TOGGLE_INVERT_MOUSE"):
+            self.assertEqual(new.count(ident), 1)  # los de joystick no afectan a la cámara
+        self.assertNotIn(b"JOYSTICK", new)
+        self.assertEqual(new.count(b"{") - new.count(b"}"), 1)  # el bloque «Controles» lo cierra lo que sigue en el archivo
+        self.assertLess(max(len(ln) for ln in new.split(b"\r\n")), 160)
+
+    def test_ayuda_mp2(self):
+        orig = b'\t\tToolTip = GCID_HELPSCREEN_TIP;\r\n\t\tBackground = BG_BITMAP_HELPSCREEN;\r\n\t\tName = "";\r\n\t\tID = 0;\r\n'
+        new = g.mp2_ayuda_mando(orig, "bitmaps\\A9.tga")
+        self.assertEqual(len(new), len(orig))
+        self.assertIn(b'Background = "bitmaps\\A9.tga";', new)
+        with self.assertRaises(g.GeneradorError):
+            g.mp2_ayuda_mando(b"otra cosa", "x")
 
     def test_menu_mp2_no_cabe(self):
         with self.assertRaises(g.GeneradorError):
@@ -73,6 +81,14 @@ class DerivadosTest(unittest.TestCase):
     def test_menu_mp2_region_equivocada(self):
         with self.assertRaises(g.GeneradorError):
             g.mp2_menu_mando(b"nada" * 500)
+
+    def test_recetas_mp2_conjunto_coherente(self):
+        rs = engine.load_recipes()
+        ids = {"mp2-mando-moderno", "mp2-mando-asi", "mp2-textos-mando", "mp2-menu-169", "mp2-menu-mando"}
+        self.assertTrue(ids <= set(rs))
+        for i in ids:
+            self.assertFalse(set(rs[i].get("conflicts") or []) & ids)
+            self.assertTrue(set(rs[i]["requires"]) <= set(rs))
 
     def test_dxt1(self):
         # un bloque 4x4 con colores 0xF800 (rojo) y 0x001F (azul); todos los índices 0 = rojo puro
@@ -96,6 +112,19 @@ import struct  # noqa: E402
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RasTest(unittest.TestCase):
+    def test_ida_y_vuelta(self):
+        from gamefix import ras
+        with tempfile.TemporaryDirectory() as d:
+            p = ras.escribir(os.path.join(d, "x.ras"), [("\\data\\a.txt", b"hola"), ("\\data\\menu\\b.tga", b"12345")])
+            ind = {e["ruta"]: e for e in ras.leer_indice(p)}
+            with open(p, "rb") as f:
+                b = f.read()
+            e = ind["\\data\\menu\\b.tga"]
+            self.assertEqual(b[e["offset"]:e["offset"] + e["tam"]], b"12345")
+            self.assertEqual(len(ind), 2)
 
 
 class CopiaDatosTest(unittest.TestCase):

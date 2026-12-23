@@ -1,0 +1,34 @@
+{
+  "id": "mp2-mando-asi",
+  "name": "Al morir, A carga la partida",
+  "game": "Max Payne 2: The Fall of Max Payne",
+  "appid": 12150,
+  "detect": [
+    "maxpayne2.exe"
+  ],
+  "category": "controles",
+  "requires": [
+    "mp2-widescreenfix"
+  ],
+  "description": "Al morir, el botón A del mando carga la última partida guardada (hace falta pulsarlo de nuevo, 1,5 s después de caer).",
+  "notes": "Plugin propio (mp2-mando.asi, código en asi/mp2-mando/) que llama a la función del propio juego que termina la cámara de muerte; no finge teclas. No toca maxpayne2.exe. Opciones en scripts/mp2-mando.ini (Enabled=0 lo apaga); anota en scripts/mp2-mando.log. No cubre la muerte en el modo Dead Man Walking.",
+  "generate": [
+    {
+      "type": "copia-datos",
+      "as": "mp2-mando.asi",
+      "to": "scripts"
+    },
+    {
+      "type": "copia-datos",
+      "as": "mp2-mando.ini",
+      "to": "scripts"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-23",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Aplicar y deshacer probado con el motor sobre una copia del juego. Sin confirmar dentro del juego. El enganche se comprobó en un Wine aparte con copias de las DLL."
+  }
+}

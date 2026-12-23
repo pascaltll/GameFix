@@ -78,3 +78,14 @@ def test_fuente_url_exige_hash():
     assert engine.validate_recipe(dict(base, source={"type": "url", "url": "https://e.com/a.zip"}))
     assert engine.validate_recipe(dict(base, source={"type": "url", "url": "http://e.com/a.zip", "sha256": "0" * 64}))
     assert engine.validate_recipe(dict(base, source={"type": "url", "url": "https://e.com/a.zip", "sha256": "0" * 64})) == []
+
+
+def test_reaplicar_ini_no_pierde_la_vuelta_atras(mundo):  # noqa: F811
+    r = _hija()
+    r["ini"][0].pop("create")
+    p = mundo["game"] / "otro.ini"
+    p.write_text("[A]\nb=0\n")
+    engine.apply(r)
+    engine.apply(r)
+    engine.undo(r)
+    assert p.read_text() == "[A]\nb=0\n"

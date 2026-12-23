@@ -6,29 +6,29 @@
     "en": "Controls"
   },
   "subtitulo": {
-    "es": "Max Payne 2 · con el Widescreen Fix + mando (Xidi) de GameFix",
-    "en": "Max Payne 2 · with GameFix's Widescreen Fix + gamepad (Xidi)"
+    "es": "Max Payne 2 · mando moderno de GameFix",
+    "en": "Max Payne 2 · GameFix modern gamepad layout"
   },
   "pie": {
-    "es": "▼ leer historia · en pausa, RB carga la partida rápida",
-    "en": "▼ read story · paused: RB quick-loads"
+    "es": "▲ pistolas · ▶ escopetas · ◀ subfusiles · ▼ carga rápida · al morir, A carga",
+    "en": "▲ handguns · ▶ shotguns · ◀ SMGs · ▼ quick load · when dead, A loads"
   },
   "botones": {
     "LT": {
-      "es": "Esquiva (shootdodge)",
-      "en": "Shootdodge"
+      "es": "Tiempo bala",
+      "en": "Bullet time"
     },
     "RT": {
       "es": "Disparar",
       "en": "Shoot"
     },
     "LB": {
-      "es": "Tiempo bala",
-      "en": "Bullet time"
+      "es": "Siguiente arma",
+      "en": "Next weapon"
     },
     "RB": {
-      "es": "Guardado rápido",
-      "en": "Quick save"
+      "es": "Lanzarse (+ dirección)",
+      "en": "Shootdodge (+ direction)"
     },
     "Y": {
       "es": "Usar / zoom",
@@ -39,7 +39,7 @@
       "en": "Reload"
     },
     "B": {
-      "es": "Analgésicos",
+      "es": "Calmantes",
       "en": "Painkillers"
     },
     "A": {
@@ -55,16 +55,16 @@
       "en": "Aim · click: melee"
     },
     "DPAD": {
-      "es": "Armas ◀ ▶ · ▲ mejor",
-      "en": "Weapons ◀ ▶ · ▲ best"
+      "es": "Armas · ▼ cargar",
+      "en": "Weapons · ▼ load"
     },
     "VIEW": {
-      "es": "Pausa",
-      "en": "Pause"
+      "es": "Guardado rápido",
+      "en": "Quick save"
     },
     "MENU": {
-      "es": "Menú principal",
-      "en": "Main menu"
+      "es": "Menú del juego",
+      "en": "Game menu"
     }
   }
 }

@@ -380,13 +380,25 @@ def _concrete(e: dict, original: bytes) -> dict:
 
 
 def _derive_state(e: dict, path: str):
-    """'otra' | 'original' | 'puesto' según los bytes que hay hoy en el archivo."""
+    """'otra' | 'original' | 'puesto' | 'anterior' según los bytes que hay hoy en el archivo. 'anterior' = lo puso una versión
+    previa de la receta (clave opcional «marcas_previas»): se puede actualizar o deshacer con la copia de seguridad."""
     cur = _read_at(path, int(str(e["offset"]), 0), int(e["length"]))
     if str(e["marca"]).encode("utf-8") in cur:
         return "puesto", cur
     if hashlib.sha256(cur).hexdigest() == str(e["expect_sha256"]).lower():
         return "original", cur
+    if any(str(m).encode("utf-8") in cur for m in e.get("marcas_previas") or []):
+        return "anterior", cur
     return "otra", cur
+
+
+def _derive_original(e: dict, bdir: str, rel: str):
+    """Bytes originales de un parche `derive` en la copia de seguridad, o None si no está o no es la buena."""
+    b = os.path.join(bdir, rel)
+    if not os.path.isfile(b):
+        return None
+    orig = _read_at(b, int(str(e["offset"]), 0), int(e["length"]))
+    return orig if hashlib.sha256(orig).hexdigest() == str(e["expect_sha256"]).lower() else None
 
 
 def _read_at(path: str, off: int, n: int) -> bytes:
@@ -443,13 +455,20 @@ def _apply_patches(recipe, gd, files, prev, bdir, report, dry_run):
             if est == "puesto":
                 report["patch_same"].append("%s @%s" % (rel, e["offset"]))
                 continue
-            e = _concrete(e, cur0)
+            if est == "anterior":
+                orig = _derive_original(e, bdir, rel)
+                if orig is None:
+                    raise FixError("«%s» lleva una versión anterior de este parche y falta la copia del original: no se toca" % rel)
+                e = dict(_concrete(e, orig), expect=cur0.hex())
+                e.pop("expect_sha256", None)
+            else:
+                e = _concrete(e, cur0)
         off, exp, rep, sha = _patch_bytes(e)
         cur = _read_at(dst, off, len(rep))
         if cur == rep:
             report["patch_same"].append("%s @0x%X" % (rel, off))
         elif (exp is not None and cur == exp) or (sha and hashlib.sha256(cur).hexdigest() == sha):
-            report["patch_changes"].append({"file": rel, "offset": "0x%X" % off, "old": exp.hex(" ") if exp is not None else "(%d bytes, huella %s…)" % (len(cur), sha[:12]),
+            report["patch_changes"].append({"file": rel, "offset": "0x%X" % off, "old": exp.hex(" ") if exp is not None and len(exp) <= 16 else "(%d bytes, huella %s…)" % (len(cur), (sha or hashlib.sha256(cur).hexdigest())[:12]),
                                             "new": rep.hex(" ") if len(rep) <= 16 else "(%d bytes nuevos)" % len(rep)})
             todo.append((rel, dst, off, rep))
         else:
@@ -547,6 +566,10 @@ def _apply_ini(recipe, gd, plan, files, prev, bdir, report, dry_run):
     for rel, text in texts.items():
         dst = abs_path(gd, rel, recipe.get("appid"))
         if not any(c["file"] == rel for c in report["ini_changes"]):
+            prevf = next((f for f in prev.get("files", []) if f["path"] == rel), None)
+            if prevf and rel not in by_path:  # reaplicar sin cambios: se conserva lo anotado, o deshacer no lo devolvería
+                by_path[rel] = dict(prevf)
+                files.append(by_path[rel])
             continue
         entry = by_path.get(rel)
         if entry is None:  # .ini del juego (no del parche): se guarda el original antes de tocarlo
@@ -680,15 +703,13 @@ def undo(recipe: dict, dry_run: bool = False) -> dict:
                 if _safe_rel(str(e["file"])) != f["path"]:
                     continue
                 if "derive" in e:
-                    b = os.path.join(bdir, f["path"])
-                    if not os.path.isfile(b):
+                    orig = _derive_original(e, bdir, f["path"])
+                    if orig is None:
                         report["missing_backup"].append(f["path"])
                         continue
-                    orig = _read_at(b, int(str(e["offset"]), 0), int(e["length"]))
-                    if hashlib.sha256(orig).hexdigest() != str(e["expect_sha256"]).lower():
-                        report["missing_backup"].append(f["path"])
-                        continue
-                    e = dict(_concrete(e, orig), expect=orig.hex())
+                    est, puesto = _derive_state(e, dst)
+                    # lo puso una versión anterior de la receta: se devuelve igual
+                    e = dict(e, replace=puesto.hex(), expect=orig.hex()) if est == "anterior" else dict(_concrete(e, orig), expect=orig.hex())
                     e.pop("expect_sha256", None)
                 off, exp, rep, sha = _patch_bytes(e)
                 now = _read_at(dst, off, len(rep))
@@ -849,9 +870,11 @@ def status(recipe: dict) -> dict:
     if g:
         out["game_dir"] = g["dir"]
     if rec:
+        # un archivo parcheado puede llevar también bytes de otra receta: cuenta si los nuestros siguen puestos, no su huella
+        ours = _patch_present(recipe, rec["game_dir"])
         bad = [f["path"] for f in rec["files"]
                if not os.path.isfile(abs_path(rec["game_dir"], f["path"], recipe.get("appid")))
-               or sources.sha256(abs_path(rec["game_dir"], f["path"], recipe.get("appid"))) != f["sha256"]]
+               or (not ours if f.get("patch") else sources.sha256(abs_path(rec["game_dir"], f["path"], recipe.get("appid"))) != f["sha256"])]
         out["state"] = "modificado" if bad else "aplicado"
         out["changed"] = bad
         out["version"] = rec.get("version", "")

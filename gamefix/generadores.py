@@ -102,30 +102,14 @@ def tga_desde_bgr(ancho: int, alto: int, bgr_arriba_abajo: bytes) -> bytes:
     return cab + b"".join(reversed(filas))
 
 
-MP2_FONDO = {"archivo": "MP2_Data.ras", "offset": 284679274, "largo": 262272,
-             "sha256": "bf40045cda28891ea176d1245abc7678e7fc604aeebfc1d52c91716423eadbc3"}
-
-
 def mp2_mando_ras(game_dir: str, out_dir: str, nombre: str = "MP2_Mando.ras") -> str:
-    """MP2_Mando.ras: `\\data\\menu\\bitmaps\\Menu_bg_Mando.tga` (1024x512) = fondo genérico del menú de MP2 + dibujo del mando."""
-    src = os.path.join(game_dir, MP2_FONDO["archivo"])
-    if not os.path.isfile(src):
-        raise GeneradorError("falta %s en el juego" % MP2_FONDO["archivo"])
-    with open(src, "rb") as f:
-        f.seek(MP2_FONDO["offset"])
-        dds = f.read(MP2_FONDO["largo"])
-    if len(dds) != MP2_FONDO["largo"] or hashlib.sha256(dds).hexdigest() != MP2_FONDO["sha256"]:
-        raise GeneradorError("el fondo del menú no es el esperado (otra versión del juego): no se genera")
-    ancho, alto, bgr = decodificar_dxt1(dds)
-    with open(os.path.join(DATOS, "mp2-capa.z"), "rb") as f:
-        capa = zlib.decompress(f.read())
-    with open(os.path.join(DATOS, "mp2-mando-cabecera.bin"), "rb") as f:
-        cab = f.read()
-    tga = mezclar_capa(tga_desde_bgr(ancho, alto, bgr), capa, ancho, alto)
-    destino = os.path.join(out_dir, nombre)
-    with open(destino, "wb") as f:
-        f.write(cab + tga)
-    return destino
+    from . import menu169  # aquí dentro: menu169 usa funciones de este módulo
+    return menu169.mp2_mando_ras(game_dir, out_dir, nombre)
+
+
+def mp2_menu169_ras(game_dir: str, out_dir: str, nombre: str = "MP2_Menu169.ras") -> str:
+    from . import menu169
+    return menu169.mp2_menu169_ras(game_dir, out_dir, nombre)
 
 
 def copia_datos(game_dir: str, out_dir: str, como: str) -> str:
@@ -139,7 +123,7 @@ def copia_datos(game_dir: str, out_dir: str, como: str) -> str:
     return destino
 
 
-GENERADORES = {"mp1-mando-ras": mp1_mando_ras, "mp2-mando-ras": mp2_mando_ras, "copia-datos": copia_datos}
+GENERADORES = {"mp1-mando-ras": mp1_mando_ras, "mp2-mando-ras": mp2_mando_ras, "mp2-menu169-ras": mp2_menu169_ras, "copia-datos": copia_datos}
 
 
 def generar(nombre: str, game_dir: str, out_dir: str, como: str = "") -> str:
@@ -151,41 +135,64 @@ def generar(nombre: str, game_dir: str, out_dir: str, como: str = "") -> str:
 
 # ---------- parches derivados (clave `derive` de `patch`): el texto nuevo se calcula con los bytes del juego del usuario ----------
 
-MANDO_MENU = (b'\t\t\t[Menu]\r\n\t\t\t{\r\n\t\t\t\t[Properties]\r\n\t\t\t\tname = "Mando";\r\n'
-              b'\t\t\t\tToolTip = "Ajustes del mando: velocidad del stick e invertir el eje vertical";\r\n\t\t\t\theadline = "MANDO";\r\n\r\n'
-              b'\t\t\t\t[Slider]\r\n\t\t\t\tName = "Velocidad del stick ";\r\n\t\t\t\tToolTip = "Velocidad de giro de la camara con el stick derecho";\r\n'
-              b'\t\t\t\tID = MENUID_SLIDER_JOYSTICK;\r\n\t\t\t\tTicks =\t25;\r\n\r\n'
-              b'\t\t\t\t[Toggle]\r\n\t\t\t\tName = "Invertir eje Y del stick";\r\n\t\t\t\tToolTip = "Invierte la mirada vertical con el stick derecho";\r\n'
-              b'\t\t\t\tID = MENUID_TOGGLE_INVERT_JOYSTICK;\r\n\r\n'
-              b'\t\t\t\t[Back]\r\n\t\t\t\tName = GCID_BACK;\r\n\t\t\t\tToolTip = GCID_BACK_TIP;\r\n\t\t\t\tid = 0;\r\n\t\t\t}\r\n\r\n')
+# Páginas de Opciones › Controles de Max Payne 2 con el reparto de `mp2-mando-moderno`. Sin tildes: la letra del juego no está comprobada.
+MP2_MOVIMIENTO = ("Moverse: stick izquierdo", "Mirar: stick derecho", "Saltar: A", "Agacharse: pulsar stick izquierdo", "Usar / zoom: Y",
+                  "Calmantes: B", "Guardar partida: View", "Cargar partida: cruceta abajo", "Menu del juego: boton Menu")
+MP2_COMBATE = ("Disparar: RT", "Tiempo bala: LT", "Lanzarse: RB y stick izquierdo", "Recargar: X", "Golpe o granada: pulsar stick derecho",
+               "Siguiente arma: LB", "Pistolas: cruceta arriba", "Escopetas: cruceta derecha", "Subfusiles: cruceta izquierda")
 
 
-def minificar_guion(texto: bytes) -> bytes:
-    """Puro (probado): quita sangrías y líneas en blanco de un guion de menú (el analizador no las necesita) para hacer sitio."""
-    out = []
-    for ln in texto.replace(b"\r\n", b"\n").split(b"\n"):
-        ln = ln.strip()
-        if ln:
-            out.append(ln)
-    return b"\r\n".join(out) + b"\r\n"
+def _pagina(nombre: str, ayuda: str, cuerpo: list, fondo: str = "") -> list:
+    return (["[Menu]", "{", "[Properties]", 'Name = "%s";' % nombre, 'ToolTip = "%s";' % ayuda, 'Headline = "%s";' % nombre.upper()]
+            + (['Background = "%s";' % fondo] if fondo else []) + cuerpo + ["[Back]", "Name = GCID_BACK;", "ToolTip = GCID_BACK_TIP;", "ID = 0;", "}"])
+
+
+def _lista(filas) -> list:
+    """Filas de solo lectura: el juego no tiene «texto suelto», así que cada una es un [Back] (como el Sí/No de sus confirmaciones)."""
+    return [ln for f in filas for ln in ("[Back]", 'Name = "%s";' % f, 'ToolTip = "A o B: volver";', "ID = 0;")]
+
+
+def _igual_largo(lineas: list, largo: int) -> bytes:
+    """Guion del mismo largo que el original: el sobrante son renglones en blanco al final, que el analizador ignora."""
+    nuevo = ("\r\n".join(lineas) + "\r\n").encode("ascii")
+    if len(nuevo) > largo:
+        raise GeneradorError("el menú nuevo no cabe (%d de %d bytes)" % (len(nuevo), largo))
+    linea = b" " * 78 + b"\r\n"  # en renglones cortos, por si el analizador tuviera un límite por línea
+    relleno = largo - len(nuevo)
+    return nuevo + b" " * (relleno % 80) + linea * (relleno // 80)
 
 
 def mp2_menu_mando(original: bytes, fondo: str = "") -> bytes:
-    """Región de menu.txt de Max Payne 2 (desde «Begin Configure Controls» hasta justo antes del submenú «Restaurar»): se
-    minifica y se le añade el submenú «Mando» al final (tras el del ratón); el resultado mide lo mismo que el original (relleno
-    de espacios al final, que el analizador ignora)."""
+    """Región de menu.txt de Max Payne 2 (desde «Begin Configure Controls» hasta justo antes del submenú «Restaurar»). Las páginas de
+    teclas y la del ratón dejan sitio a «Mando», «Movimiento» y «Combate». Los deslizadores son los del RATÓN del juego porque el
+    Widescreen Fix calcula con ellos el stick derecho (los de joystick no hacen nada); por eso sustituyen a la página del ratón."""
     if b"GCID_MOUSESETTINGS" not in original or b"RESTOREDEFAULTS" in original:
         raise GeneradorError("la región del menú no es la esperada")
-    mando = minificar_guion(MANDO_MENU)
-    if fondo:
-        mando = mando.replace(b'headline = "MANDO";\r\n', b'headline = "MANDO";\r\nBackground = "' + fondo.encode() + b'";\r\n', 1)
-    nuevo = minificar_guion(original) + mando
-    if len(nuevo) > len(original):
-        raise GeneradorError("el menú nuevo no cabe (%d de %d bytes)" % (len(nuevo), len(original)))
-    relleno = len(original) - len(nuevo)
-    nuevo += (b" " * (relleno - 2) + b"\r\n") if relleno >= 2 else b" " * relleno
-    assert len(nuevo) == len(original)
-    return nuevo
+    ajustes = []
+    for tipo, nombre, ayuda, ident in (
+            ("Slider", "Giro horizontal", "Cruceta izquierda o derecha: velocidad de la camara a los lados", "MENUID_SLIDER_MOUSE_X"),
+            ("Slider", "Giro vertical", "Cruceta izquierda o derecha: velocidad de la camara arriba y abajo", "MENUID_SLIDER_MOUSE_Y"),
+            ("Toggle", "Invertir eje Y", "Invierte arriba y abajo en el stick derecho", "MENUID_TOGGLE_INVERT_MOUSE")):
+        ajustes += ["[%s]" % tipo, 'Name = "%s";' % nombre, 'ToolTip = "%s";' % ayuda, "ID = %s;" % ident] + (["Ticks = 25;"] if tipo == "Slider" else [])
+    return _igual_largo(
+        ["// GameFix: controles con mando", "[Menu]", "{", "[Properties]", "Name = GCID_CONTROLS;", 'ToolTip = "Botones y ajustes del mando";', "Headline = GCID_CONTROLSU;"]
+        + _pagina("Mando", "Velocidad de la camara, invertir el eje vertical y dibujo del mando", ajustes, fondo)
+        + _pagina("Movimiento", "Botones para moverse y acciones", _lista(MP2_MOVIMIENTO))
+        + _pagina("Combate", "Botones de armas y tiempo bala", _lista(MP2_COMBATE)), len(original))
 
 
-PARCHES = {"mp2-menu-mando": mp2_menu_mando}
+def mp2_ayuda_mando(original: bytes, fondo: str = "") -> bytes:
+    """Página «How to Play» de menu.txt: mismo bloque con otro fondo (el dibujo del mando en vez del teclado)."""
+    viejo = b"BG_BITMAP_HELPSCREEN"
+    if not fondo or original.count(viejo) != 1 or b"GCID_HELPSCREEN_TIP" not in original:
+        raise GeneradorError("la página de ayuda no es la esperada")
+    lineas = [ln.strip() for ln in original.replace(viejo, b'"' + fondo.encode() + b'"').decode("ascii").splitlines() if ln.strip()]
+    return _igual_largo(lineas, len(original))
+
+
+def mp2_menu169_guion(original: bytes, fondo: str = "") -> bytes:
+    from . import menu169
+    return menu169.mp2_menu169_guion(original, fondo)
+
+
+PARCHES = {"mp2-menu-mando": mp2_menu_mando, "mp2-ayuda-mando": mp2_ayuda_mando, "mp2-menu-169": mp2_menu169_guion}

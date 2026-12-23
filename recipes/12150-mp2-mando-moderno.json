@@ -1,0 +1,390 @@
+{
+  "id": "mp2-mando-moderno",
+  "name": "Mando moderno (tiempo bala en LT, esquiva en RB)",
+  "game": "Max Payne 2: The Fall of Max Payne",
+  "appid": 12150,
+  "detect": [
+    "maxpayne2.exe"
+  ],
+  "category": "controles",
+  "requires": [
+    "mp2-widescreenfix"
+  ],
+  "description": "Reparto de mando de shooter actual, cercano a Max Payne 3: LS mueve, RS apunta (más rápido), RT dispara, LT tiempo bala, RB esquiva en la dirección del stick, LB siguiente arma, A salta y salta escenas, X recarga, Y usa / zoom de francotirador, B analgésicos, clic de LS agacharse, clic de RS golpe o granada; cruceta: ▲ pistolas, ▶ escopetas, ◀ subfusiles, ▼ carga rápida (al morir, A con «mp2-mando-asi»); View guardado rápido; Menú: menú del juego.",
+  "notes": "Los botones los asigna el .asi del Widescreen Fix (funciones fijas por número de Button), no el settings.ini: aquí solo se cambia qué botón físico manda cada número. Salto, armas de la cruceta, F5 y F9 van como teclas: si cambias esas teclas en el juego, cambia también lo que hace el botón (F5 y F9 son fijas). La velocidad del stick derecho sale de «Mouse Sensitivity X/Y» del juego (por eso también acelera el ratón); «Joystick Sensitivity» e «Invert Joystick» no afectan a la cámara. El .asi ya aplica un 15 % de zona muerta: la de Xidi se deja en 8 %. La carga rápida jugando debería pedir una segunda pulsación. Se quita del mando «leer historia» (F1). Aplicar con el juego cerrado.",
+  "ini": [
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonA",
+      "value": "Keyboard(Space)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonB",
+      "value": "Button(2)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonX",
+      "value": "Button(3)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonY",
+      "value": "Button(4)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonLB",
+      "value": "Button(16)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonRB",
+      "value": "Button(7)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "TriggerLT",
+      "value": "Button(5)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "TriggerRT",
+      "value": "Button(8)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonBack",
+      "value": "Keyboard(F5)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonStart",
+      "value": "Keyboard(Esc)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonLS",
+      "value": "Button(11)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "ButtonRS",
+      "value": "Button(12)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "DpadUp",
+      "value": "Keyboard(2)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "DpadRight",
+      "value": "Keyboard(3)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "DpadLeft",
+      "value": "Keyboard(4)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "DpadDown",
+      "value": "Keyboard(F9)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "StickLeftX",
+      "value": "Axis(X)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "StickLeftY",
+      "value": "Axis(Y)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "StickRightX",
+      "value": "Axis(RotX)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Main",
+      "key": "StickRightY",
+      "value": "Axis(RotY)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonA",
+      "value": "Keyboard(Space)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonB",
+      "value": "Keyboard(Esc)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonX",
+      "value": "Button(3)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonY",
+      "value": "Button(4)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonLB",
+      "value": "Button(16)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonRB",
+      "value": "Button(7)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "TriggerLT",
+      "value": "Button(5)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "TriggerRT",
+      "value": "Button(8)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonBack",
+      "value": "Keyboard(F5)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonStart",
+      "value": "Keyboard(Esc)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonLS",
+      "value": "Button(11)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "ButtonRS",
+      "value": "Button(12)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "DpadUp",
+      "value": "Keyboard(2)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "DpadRight",
+      "value": "Keyboard(3)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "DpadLeft",
+      "value": "Keyboard(4)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "DpadDown",
+      "value": "Keyboard(F9)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "StickLeftX",
+      "value": "Axis(X)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "StickLeftY",
+      "value": "Axis(Y)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "StickRightX",
+      "value": "Axis(RotX)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Pause",
+      "key": "StickRightY",
+      "value": "Axis(RotY)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "ButtonA",
+      "value": "Keyboard(Enter)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "ButtonB",
+      "value": "Keyboard(Esc)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "ButtonX",
+      "value": "MouseButton(Left)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "ButtonStart",
+      "value": "Keyboard(Esc)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "ButtonLB",
+      "value": "Keyboard(Left)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "ButtonRB",
+      "value": "Keyboard(Right)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "TriggerRT",
+      "value": "MouseButton(Left)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "DpadUp",
+      "value": "Keyboard(Up)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "DpadDown",
+      "value": "Keyboard(Down)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "DpadLeft",
+      "value": "Keyboard(Left)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "DpadRight",
+      "value": "Keyboard(Right)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "StickLeftX",
+      "value": "Split(Keyboard(Right), Keyboard(Left))"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "StickLeftY",
+      "value": "Split(Keyboard(Down), Keyboard(Up))"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "StickRightX",
+      "value": "MouseAxis(X)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "CustomMapper:Menu",
+      "key": "StickRightY",
+      "value": "MouseAxis(Y)"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "Properties",
+      "key": "MouseSpeedScalingFactorPercent",
+      "value": "50"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "Properties",
+      "key": "DeadzonePercentStickLeft",
+      "value": "8"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "Properties",
+      "key": "DeadzonePercentStickRight",
+      "value": "8"
+    },
+    {
+      "file": "Xidi.ini",
+      "section": "Properties",
+      "key": "SaturationPercentStickRight",
+      "value": "95"
+    },
+    {
+      "file": "@wine/Documents/Max Payne 2 Savegames/settings.ini",
+      "section": "Input Settings",
+      "key": "Mouse Sensitivity X",
+      "value": "7500"
+    },
+    {
+      "file": "@wine/Documents/Max Payne 2 Savegames/settings.ini",
+      "section": "Input Settings",
+      "key": "Mouse Sensitivity Y",
+      "value": "6000"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-23",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Aplicar y deshacer probado con el motor sobre una copia del juego. Sin confirmar dentro del juego."
+  }
+}

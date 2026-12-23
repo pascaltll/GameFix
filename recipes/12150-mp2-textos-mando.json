@@ -1,0 +1,165 @@
+{
+  "id": "mp2-textos-mando",
+  "name": "Avisos con los botones del mando",
+  "game": "Max Payne 2: The Fall of Max Payne",
+  "appid": 12150,
+  "detect": [
+    "maxpayne2.exe"
+  ],
+  "category": "controles",
+  "description": "Los avisos nombran el botón del mando en vez de la tecla: al morir, «Pulsa A…» en lugar de F9; consejos de tiempo bala, lanzarse, calmantes y mira; y los rótulos de guardar, cargar, historia, brillo y volumen del menú.",
+  "notes": "Cambia 20 textos sueltos de MP2_English.ras con el mismo largo. Son textos propios en español sin tildes (la letra del juego no está comprobada). Si pones una traducción que cambie MP2_English.ras, deshaz antes esta receta («mp2-espanol» no lo cambia: con ella usa además «mp2-espanol-mando»).",
+  "patch": [
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x15138804",
+      "length": 60,
+      "expect_sha256": "813dc52a83a4ed9ce437d3bf2ec17d5e6691199b1495ba58138a893d6e4333bd",
+      "replace": "2250756c73612041207061726120766f6c7665722061206c6120706172746964612067756172646164612e223b202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x151387a2",
+      "length": 57,
+      "expect_sha256": "484958dd28571f9cb3d8ed031cb09b23e0545891f7bd37af2c38be2d3742b52d",
+      "replace": "2250756c73612041207061726120766f6c7665722061206c6120706172746964612067756172646164612e223b202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x1513874a",
+      "length": 45,
+      "expect_sha256": "a6124271e6224af6070431b6111fa29181c6e322318342004c1557ce16df8ce6",
+      "replace": "2243727563657461206162616a6f3a206361726761722e2020423a2063616e63656c61722e223b202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x15138861",
+      "length": 51,
+      "expect_sha256": "e905ceaf7600d54f5d821f22261d62aa0171a7757d1ebd6cfa447aab38dba716",
+      "replace": "22436f6e73656a6f3a2070756c7361204d656e7520706172612073616c69722e223b2020202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x151388b4",
+      "length": 73,
+      "expect_sha256": "c3b217f656fd2991b9a16aa13e770978e8353c64a7732cc00bfed14b4fb9da93",
+      "replace": "22436f6e73656a6f3a2064656a612070756c7361646f205920706172612061636572636172206c61206d6972612064656c20667573696c2e223b202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x1513891d",
+      "length": 63,
+      "expect_sha256": "66238e5144bdb1dc72a3377c68b300d5464f209ab96dd9a4af38af90afddc408",
+      "replace": "22436f6e73656a6f3a2070756c73612042207061726120746f6d61722063616c6d616e7465732e223b20202020202020202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x1513897a",
+      "length": 70,
+      "expect_sha256": "44a51bdd1cd421bf3586fc3c46dcd3dbbd155da55ac8d20735415c83ea398bb3",
+      "replace": "22436f6e73656a6f3a2070756c7361205920706172612075736172206f206578616d696e6172206f626a65746f732e223b202020202020202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x151389e0",
+      "length": 75,
+      "expect_sha256": "e719305acf0aa4550bd7b76ecd8b8a457227d0bb881ff61fcff668adb644e8db",
+      "replace": "22436f6e73656a6f3a206d7565766520656c20737469636b20792070756c73612052422070617261206c616e7a617274652e223b2020202020202020202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x15138a4b",
+      "length": 64,
+      "expect_sha256": "ef0a1978618866f5aa4f375c82cb650e57917fb3c03d617a7ebcbce952a86f34",
+      "replace": "22436f6e73656a6f3a2070756c7361204c54207061726120656c207469656d706f2062616c612e223b2020202020202020202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x15138aa8",
+      "length": 66,
+      "expect_sha256": "816420f7eda65916cc68ffb75f6baa05acd0706ef63d0045fcb5142be7db0cad",
+      "replace": "22436f6e73656a6f3a2070756c736120412079206d7565766520656c20737469636b207061726120726f6461722e223b202020202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x151347fe",
+      "length": 17,
+      "expect_sha256": "b7e73c8213cf46158740d4f0a15e3fc8cc42d6be30f97d8c595e56161bd9c7c5",
+      "replace": "224c65657220686973746f726961222020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x15134830",
+      "length": 75,
+      "expect_sha256": "47e8f84ba17ac9007357e35967fbdc335a4cf6d93ce42a1b6e96bbdfb1605e03",
+      "replace": "224c6565206c6120686973746f72696120717565206c6c65766173206a75676164612220202020202020202020202020202020202020202020202020202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x15134899",
+      "length": 17,
+      "expect_sha256": "661727abb6752bf0537f6b8341029db82f437f1371e962a58ea86a7fc0d15bb3",
+      "replace": "2247756172646172202856696577292220"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x151348cb",
+      "length": 83,
+      "expect_sha256": "5d33f7b6408d4cffd20038461d8163653bbabd2e7e2e0aca3be36812e5c9ea9b",
+      "replace": "22477561726461646f2072617069646f2e20456e206c6120706172746964613a20626f746f6e205669657722202020202020202020202020202020202020202020202020202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x1513493c",
+      "length": 17,
+      "expect_sha256": "73651a971de7ce5951029c93d5a8d60e5bc01768301f6c72273336a7128cc437",
+      "replace": "2243617267617220286162616a6f292220"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x1513496e",
+      "length": 75,
+      "expect_sha256": "5759f9b9896944cd43fb21dd76d1453bee92bc4c472e4ecd800e4c3243d449d8",
+      "replace": "224361726761206c6120756c74696d6120706172746964612e204a7567616e646f3a2063727563657461206162616a6f222020202020202020202020202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x15134a99",
+      "length": 77,
+      "expect_sha256": "6b166c27c0808eef1aa5e697ec6b087b0e114cd180f9f29f1d47f66f25161b54",
+      "replace": "224372756365746120697a71756965726461206f20646572656368613a206e69746964657a206465206c6173207465787475726173222020202020202020202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x15134b37",
+      "length": 51,
+      "expect_sha256": "fedbc6a91b9c9ee06340b8854f3f9275c9563d5d8c9dc874250788aa1a51884c",
+      "replace": "224372756365746120697a71756965726461206f20646572656368613a206272696c6c6f222020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x15134c40",
+      "length": 57,
+      "expect_sha256": "3c087e4b86ce24eb3ed48fc3a138deff1653c9e41db9fe227e9f7b6c5b301a74",
+      "replace": "224372756365746120697a71756965726461206f20646572656368613a206d7573696361222020202020202020202020202020202020202020"
+    },
+    {
+      "file": "MP2_English.ras",
+      "offset": "0x15134ccf",
+      "length": 65,
+      "expect_sha256": "1003260192b61dabdf8af36b07fdd3a320ff362540b85e3f02348b8c14ba4193",
+      "replace": "224372756365746120697a71756965726461206f20646572656368613a2065666563746f7322202020202020202020202020202020202020202020202020202020"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-23",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Aplicar y deshacer probado con el motor sobre una copia del juego. Sin confirmar dentro del juego."
+  },
+  "requires": [
+    "mp2-mando-moderno",
+    "mp2-mando-asi"
+  ]
+}

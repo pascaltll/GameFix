@@ -107,5 +107,40 @@ class HuellaTest(unittest.TestCase):
         self.assertEqual(open(self.p, "rb").read(), b"AAAA" + b"otro-bloque!" + b"ZZZZ")
 
 
+class DerivadoAnteriorTest(unittest.TestCase):
+    """Un parche `derive` puesto por una versión anterior de la receta se actualiza o se deshace con la copia de seguridad."""
+
+    def setUp(self):
+        import hashlib
+        import tempfile
+        from unittest import mock
+        self.d = tempfile.mkdtemp()
+        self.g, self.b = os.path.join(self.d, "juego"), os.path.join(self.d, "copias")
+        os.makedirs(self.g)
+        os.makedirs(self.b)
+        self.p = os.path.join(self.g, "a.ras")
+        open(self.p, "wb").write(b"AAAAmarca-vieja!ZZZZ")
+        open(os.path.join(self.b, "a.ras"), "wb").write(b"AAAAtexto-juego!ZZZZ")
+        self.e = {"file": "a.ras", "offset": "0x4", "length": 12, "expect_sha256": hashlib.sha256(b"texto-juego!").hexdigest(),
+                  "derive": "prueba", "marca": "MARCA-nueva", "marcas_previas": ["marca-vieja"]}
+        m = mock.patch.dict(engine.generadores.PARCHES, {"prueba": lambda orig, fondo: b"MARCA-nueva!"})
+        m.start()
+        self.addCleanup(m.stop)
+
+    def aplicar(self, bdir):
+        rep = {"patch_changes": [], "patch_same": [], "backed_up": []}
+        engine._apply_patches({"patch": [self.e]}, self.g, [], {"files": [{"path": "a.ras"}]}, bdir, rep, False)
+
+    def test_actualiza(self):
+        self.aplicar(self.b)
+        self.assertEqual(open(self.p, "rb").read(), b"AAAAMARCA-nueva!ZZZZ")
+        self.assertEqual(open(os.path.join(self.b, "a.ras"), "rb").read(), b"AAAAtexto-juego!ZZZZ")
+
+    def test_sin_copia_no_toca(self):
+        with self.assertRaises(engine.FixError):
+            self.aplicar(os.path.join(self.d, "nada"))
+        self.assertEqual(open(self.p, "rb").read(), b"AAAAmarca-vieja!ZZZZ")
+
+
 if __name__ == "__main__":
     unittest.main()
