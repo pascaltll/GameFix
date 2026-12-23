@@ -1,0 +1,31 @@
+{
+  "id": "gta3-controles-modernos",
+  "name": "Controles modernos (estilo GTA IV)",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "controles",
+  "description": "LT apunta, RT dispara; en coche RT acelera y LT frena. Cruceta izquierda/derecha cambia de arma o de emisora. Usa el esquema 5 de GInput.",
+  "notes": "Cambia solo ControlsSet en GInputIII.ini. LB recoge objetos y, en coche, dispara; RB + stick derecho mira a los lados. Si se vuelve a aplicar GInput hay que volver a aplicar esta. GInput saldrá como «modificado»: es normal.",
+  "links": [
+    "https://silentsblog.com/mods/gta-iii/"
+  ],
+  "requires": [
+    "gta3-ginput"
+  ],
+  "ini": [
+    {
+      "file": "scripts/GInputIII.ini",
+      "section": "Pad1",
+      "key": "ControlsSet",
+      "value": "5"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "Steam 1.1",
+    "notes": "Borrador 2026-12-23. Sin probar en el juego."
+  }
+}

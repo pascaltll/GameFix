@@ -1,0 +1,41 @@
+{
+  "id": "gta3-classicaxis",
+  "name": "Classic Axis (cámara libre y apuntado moderno)",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "controles",
+  "description": "Cámara en tercera persona que gira con el stick derecho y apuntado estilo San Andreas, automático o manual. Reconoce GInput.",
+  "notes": "Con «Controles modernos»: LT a medias apunta a mano, a fondo fija el blanco. Hay un aviso abierto (07/2026) de balas desviadas con el Widescreen Fix actual: comprobarlo lo primero.",
+  "links": [
+    "https://github.com/gennariarmando/classic-axis/releases/tag/v0.225",
+    "https://github.com/gennariarmando/classic-axis/issues/35"
+  ],
+  "requires": [
+    "gta3-ginput",
+    "gta3-exe-10"
+  ],
+  "source": {
+    "type": "github-release",
+    "repo": "gennariarmando/classic-axis",
+    "tag": "v0.225",
+    "asset": "ClassicAxisIII.zip"
+  },
+  "install": [
+    {
+      "from": "ClassicAxisIII.asi",
+      "to": "scripts"
+    },
+    {
+      "from": "ClassicAxisIII.ini",
+      "to": "scripts"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "SOLO ejecutable 1.0",
+    "notes": "Borrador 2026-12-23. Sin probar. No sirve con el ejecutable de Steam 1.1."
+  }
+}

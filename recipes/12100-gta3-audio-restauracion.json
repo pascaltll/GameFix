@@ -1,0 +1,43 @@
+{
+  "id": "gta3-audio-restauracion",
+  "name": "Restauración de audio (frases recortadas)",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "audio",
+  "description": "Frases y diálogos recortados en la versión de PC (a3_ss, c1_tex, police). No incluye CLASS.wav ni el texto para no pisar la radio y el texto de Xbox.",
+  "notes": "Reempaquetado a zip desde el .rar de Nexus (233), solo los tres audios. Mod Loader coloca los archivos sin tocar los originales; deshacer los quita.",
+  "links": [
+    "https://www.nexusmods.com/gta3/mods/306"
+  ],
+  "requires": [
+    "gta3-modloader"
+  ],
+  "source": {
+    "type": "local",
+    "file": "GTA3 Audio Restoration (3 archivos).zip",
+    "sha256": "465c4e6dae1c823ac3f28f9c23acb2494bbd1aeb6904ab1106967f28765f2357",
+    "version": "1.0"
+  },
+  "install": [
+    {
+      "from": "GTA3/Audio/a3_ss.wav",
+      "to": "scripts/modloader/Audio Restauracion"
+    },
+    {
+      "from": "GTA3/Audio/c1_tex.wav",
+      "to": "scripts/modloader/Audio Restauracion"
+    },
+    {
+      "from": "GTA3/Audio/police.wav",
+      "to": "scripts/modloader/Audio Restauracion"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "SOLO ejecutable 1.0",
+    "notes": "Borrador 2026-12-23. Sin probar. No sirve con el ejecutable de Steam 1.1."
+  }
+}

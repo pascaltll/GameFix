@@ -1,0 +1,35 @@
+{
+  "id": "gta3-audio-xbox-dialogos",
+  "name": "Diálogos y ambiente de Xbox",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "audio",
+  "description": "Diálogos de misiones y ambiente de la versión de Xbox.",
+  "notes": "Mod Loader coloca los archivos sin tocar los originales; deshacer los quita.",
+  "links": [
+    "https://www.nexusmods.com/gta3/mods/306"
+  ],
+  "requires": [
+    "gta3-modloader"
+  ],
+  "source": {
+    "type": "local",
+    "file": "XBOX Audio III 306 1 2026-10-03T19-11Z Q8g8IcIyz.zip",
+    "sha256": "5bbded1bd80144a616933d3d114dcc7cf9f0e55aec4c173b63581ea03e9831b3",
+    "version": "1.0"
+  },
+  "install": [
+    {
+      "from": "audio/*",
+      "to": "scripts/modloader/Audio Xbox Dialogos"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "SOLO ejecutable 1.0",
+    "notes": "Borrador 2026-12-23. Sin probar. No sirve con el ejecutable de Steam 1.1."
+  }
+}

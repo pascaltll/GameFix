@@ -1,0 +1,195 @@
+{
+  "id": "gta3-menus-hd",
+  "name": "Menús y pantallas de carga HD 16:9",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "graficos",
+  "description": "Fondos del menú, pantallas de carga y portadas a 1920×1080 en vez de 512×512. Del autor del Widescreen Fix.",
+  "notes": "Descarga de 31 MB; ocupa unos 325 MB. No pone la fuente del paquete (models/fonts.txd) porque no se ha comprobado que tenga tildes.",
+  "links": [
+    "https://github.com/ThirteenAG/WidescreenFixesPack/releases/tag/gta3"
+  ],
+  "requires": [
+    "gta3-widescreenfix"
+  ],
+  "source": {
+    "type": "github-release",
+    "repo": "ThirteenAG/WidescreenFixesPack",
+    "tag": "gta3",
+    "asset": "GTA3.WidescreenFrontend.zip"
+  },
+  "install": [
+    {
+      "from": "models/menu.txd",
+      "to": "models"
+    },
+    {
+      "from": "txd/LOADSC0.txd",
+      "to": "txd",
+      "as": "LOADSC0.TXD"
+    },
+    {
+      "from": "txd/LOADSC1.txd",
+      "to": "txd",
+      "as": "LOADSC1.TXD"
+    },
+    {
+      "from": "txd/LOADSC2.txd",
+      "to": "txd",
+      "as": "LOADSC2.TXD"
+    },
+    {
+      "from": "txd/LOADSC3.txd",
+      "to": "txd",
+      "as": "LOADSC3.TXD"
+    },
+    {
+      "from": "txd/LOADSC4.txd",
+      "to": "txd",
+      "as": "LOADSC4.TXD"
+    },
+    {
+      "from": "txd/LOADSC5.txd",
+      "to": "txd",
+      "as": "LOADSC5.TXD"
+    },
+    {
+      "from": "txd/LOADSC6.txd",
+      "to": "txd",
+      "as": "LOADSC6.TXD"
+    },
+    {
+      "from": "txd/LOADSC7.txd",
+      "to": "txd",
+      "as": "LOADSC7.TXD"
+    },
+    {
+      "from": "txd/LOADSC8.txd",
+      "to": "txd",
+      "as": "LOADSC8.TXD"
+    },
+    {
+      "from": "txd/LOADSC9.txd",
+      "to": "txd",
+      "as": "LOADSC9.TXD"
+    },
+    {
+      "from": "txd/LOADSC10.txd",
+      "to": "txd",
+      "as": "LOADSC10.TXD"
+    },
+    {
+      "from": "txd/LOADSC11.txd",
+      "to": "txd",
+      "as": "LOADSC11.TXD"
+    },
+    {
+      "from": "txd/LOADSC12.txd",
+      "to": "txd",
+      "as": "LOADSC12.TXD"
+    },
+    {
+      "from": "txd/LOADSC13.txd",
+      "to": "txd",
+      "as": "LOADSC13.TXD"
+    },
+    {
+      "from": "txd/LOADSC14.txd",
+      "to": "txd",
+      "as": "LOADSC14.TXD"
+    },
+    {
+      "from": "txd/LOADSC15.txd",
+      "to": "txd",
+      "as": "LOADSC15.TXD"
+    },
+    {
+      "from": "txd/LOADSC16.txd",
+      "to": "txd",
+      "as": "LOADSC16.TXD"
+    },
+    {
+      "from": "txd/LOADSC17.txd",
+      "to": "txd",
+      "as": "LOADSC17.TXD"
+    },
+    {
+      "from": "txd/LOADSC18.txd",
+      "to": "txd",
+      "as": "LOADSC18.TXD"
+    },
+    {
+      "from": "txd/LOADSC19.txd",
+      "to": "txd",
+      "as": "LOADSC19.TXD"
+    },
+    {
+      "from": "txd/LOADSC20.txd",
+      "to": "txd",
+      "as": "LOADSC20.TXD"
+    },
+    {
+      "from": "txd/LOADSC21.txd",
+      "to": "txd",
+      "as": "LOADSC21.TXD"
+    },
+    {
+      "from": "txd/LOADSC22.txd",
+      "to": "txd",
+      "as": "LOADSC22.TXD"
+    },
+    {
+      "from": "txd/LOADSC23.txd",
+      "to": "txd",
+      "as": "LOADSC23.TXD"
+    },
+    {
+      "from": "txd/LOADSC24.txd",
+      "to": "txd",
+      "as": "LOADSC24.TXD"
+    },
+    {
+      "from": "txd/LOADSC25.txd",
+      "to": "txd",
+      "as": "LOADSC25.TXD"
+    },
+    {
+      "from": "txd/mainsc1.txd",
+      "to": "txd",
+      "as": "mainsc1.txd"
+    },
+    {
+      "from": "txd/mainsc2.txd",
+      "to": "txd",
+      "as": "mainsc2.txd"
+    },
+    {
+      "from": "txd/NEWS.txd",
+      "to": "txd",
+      "as": "NEWS.TXD"
+    },
+    {
+      "from": "txd/SPLASH1.txd",
+      "to": "txd",
+      "as": "SPLASH1.TXD"
+    },
+    {
+      "from": "txd/SPLASH2.txd",
+      "to": "txd",
+      "as": "SPLASH2.TXD"
+    },
+    {
+      "from": "txd/SPLASH3.txd",
+      "to": "txd",
+      "as": "SPLASH3.TXD"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "Steam 1.1",
+    "notes": "Borrador 2026-12-23. Sin probar en el juego."
+  }
+}

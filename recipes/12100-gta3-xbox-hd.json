@@ -1,0 +1,42 @@
+{
+  "id": "gta3-xbox-hd",
+  "name": "Xbox Version HD (texturas, modelos y mapa)",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "graficos",
+  "description": "Texturas HD de toda la ciudad, HUD y radar, con los modelos y el mapa de Xbox y mipmaps.",
+  "notes": "Descarga de 1,56 GB (2,2 GB instalado). Solo se instala la carpeta «Xbox Mod» y el Limit Adjuster; SkyGfx y los dll del paquete se omiten. Choca con ORG Patch.",
+  "links": [
+    "https://www.nexusmods.com/gta3/mods/170"
+  ],
+  "requires": [
+    "gta3-modloader"
+  ],
+  "source": {
+    "type": "local",
+    "file": "III Xbox Version HD (Supports ModLoader)-170-v1-1-1638656609.zip",
+    "sha256": "cd6ac4a2440b058fb5f0837f1e0bcd1ef1a8925205922a96cd8f242559ea826d",
+    "version": "1.1"
+  },
+  "install": [
+    {
+      "from": "[[]III] Xbox Version HD (Supports ModLoader)/Xbox Mod - Modloader Version/modloader/Xbox Mod/**",
+      "to": "scripts/modloader/Xbox Mod"
+    },
+    {
+      "from": "[[]III] Xbox Version HD (Supports ModLoader)/Xbox Mod - Modloader Version/scripts/III.VC.SA.LimitAdjuster.*",
+      "to": "scripts"
+    }
+  ],
+  "conflicts": [
+    "gta3-org-patch"
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "SOLO ejecutable 1.0",
+    "notes": "Borrador 2026-12-23. Sin probar. No sirve con el ejecutable de Steam 1.1."
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "gta3-skygfx",
+  "name": "SkyGfx (reflejos y luz de PS2/Xbox)",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "graficos",
+  "description": "Reflejos de los coches, transparencias y luz como en consola; gotas de lluvia en la pantalla. Aquí con carrocería, calles y personajes estilo Xbox.",
+  "notes": "No instala su d3d8.dll: ya lo pone el Widescreen Fix con d3d8to9. El brillo de calles y las luces de mapa completas piden el mapa de Xbox.",
+  "links": [
+    "https://github.com/aap/skygfx_vc/releases/tag/v3.0b"
+  ],
+  "requires": [
+    "gta3-widescreenfix",
+    "gta3-exe-10"
+  ],
+  "source": {
+    "type": "github-release",
+    "repo": "aap/skygfx_vc",
+    "tag": "v3.0b",
+    "asset": "SkyGfx_III_VC_3.0b.zip"
+  },
+  "strip": "SkyGfx_III_VC_3.0b",
+  "install": [
+    {
+      "from": "rwd3d9.dll"
+    },
+    {
+      "from": "skygfx.asi",
+      "to": "scripts"
+    },
+    {
+      "from": "III/skygfx.ini",
+      "to": "scripts"
+    },
+    {
+      "from": "III/neo/*",
+      "to": "scripts/neo"
+    }
+  ],
+  "ini": [
+    {
+      "file": "scripts/skygfx.ini",
+      "section": "SkyGfx",
+      "key": "carPipe",
+      "value": "1"
+    },
+    {
+      "file": "scripts/skygfx.ini",
+      "section": "SkyGfx",
+      "key": "neoRimLightPipe",
+      "value": "1"
+    },
+    {
+      "file": "scripts/skygfx.ini",
+      "section": "SkyGfx",
+      "key": "neoGlossPipe",
+      "value": "1"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "SOLO ejecutable 1.0",
+    "notes": "Borrador 2026-12-23. Sin probar. No sirve con el ejecutable de Steam 1.1."
+  }
+}

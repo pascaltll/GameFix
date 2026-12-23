@@ -1,0 +1,31 @@
+{
+  "id": "gta3-contraste",
+  "name": "Colores con más contraste",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "graficos",
+  "description": "Curva de color más contrastada, parecida a GTA IV en Xbox 360. Opción del Widescreen Fix, sin descargas.",
+  "notes": "Es cuestión de gusto. Si de noche se ve demasiado oscuro, deshacer.",
+  "links": [
+    "https://github.com/ThirteenAG/WidescreenFixesPack/releases/tag/gta3"
+  ],
+  "requires": [
+    "gta3-widescreenfix"
+  ],
+  "ini": [
+    {
+      "file": "scripts/GTA3.WidescreenFix.ini",
+      "section": "GRAPHICS",
+      "key": "ConsoleGamma",
+      "value": "1"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "Steam 1.1",
+    "notes": "Borrador 2026-12-23. Sin probar en el juego."
+  }
+}

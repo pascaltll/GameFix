@@ -1,0 +1,32 @@
+{
+  "id": "gta3-exe-10",
+  "name": "Ejecutable 1.0 (necesario para los mods grandes)",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "motor",
+  "description": "Cambia gta3.exe de Steam (1.1) por el 1.0. Lo exigen SkyGfx, Classic Axis, Mod Loader y Project2DFX.",
+  "notes": "Es un ejecutable de Rockstar subido por un tercero: GameFix no lo distribuye. «Verificar archivos» en Steam lo devuelve al 1.1.",
+  "links": [
+    "https://www.nexusmods.com/gta3/mods/204"
+  ],
+  "source": {
+    "type": "local",
+    "file": "gta3 1.0-204-1-0-1706364515.zip",
+    "sha256": "3b03725e7a9e93468b2489283e2dbf04b094b5b810376e23c9eb84da36639551",
+    "version": "1.0",
+    "help": "https://www.nexusmods.com/gta3/mods/204?tab=files (archivo 225)"
+  },
+  "install": [
+    {
+      "from": "Grand Theft Auto 3/gta3.exe"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "SOLO ejecutable 1.0",
+    "notes": "Borrador 2026-12-23. Sin probar. No sirve con el ejecutable de Steam 1.1."
+  }
+}

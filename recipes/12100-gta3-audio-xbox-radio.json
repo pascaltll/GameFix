@@ -1,0 +1,35 @@
+{
+  "id": "gta3-audio-xbox-radio",
+  "name": "Radio de Xbox",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "audio",
+  "description": "Las nueve emisoras de la versión de Xbox (2,2 GB).",
+  "notes": "Mod Loader coloca los archivos sin tocar los originales; deshacer los quita.",
+  "links": [
+    "https://www.nexusmods.com/gta3/mods/306"
+  ],
+  "requires": [
+    "gta3-modloader"
+  ],
+  "source": {
+    "type": "local",
+    "file": "XBOX Radio III 306 1.0 2026-10-03T19-14Z Q8g8IcIyc.zip",
+    "sha256": "309f6eebec16baf90e19b29f4e2d26a49763a4d856786e60b67c91e169436667",
+    "version": "1.0"
+  },
+  "install": [
+    {
+      "from": "audio/*",
+      "to": "scripts/modloader/Audio Xbox Radio"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "SOLO ejecutable 1.0",
+    "notes": "Borrador 2026-12-23. Sin probar. No sirve con el ejecutable de Steam 1.1."
+  }
+}

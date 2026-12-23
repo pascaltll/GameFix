@@ -1,0 +1,38 @@
+{
+  "id": "gta3-org-patch",
+  "name": "ORG Patch (texturas originales reparadas)",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "graficos",
+  "description": "Devuelve texturas perdidas y transparencias y sube la calidad de algunas, sin cambiar el estilo.",
+  "notes": "Alternativa ligera (7 MB) al pack de Xbox. PENDIENTE: nombre exacto, sha256 y estructura, al descargarlo.",
+  "links": [
+    "https://www.nexusmods.com/gta3/mods/300"
+  ],
+  "requires": [
+    "gta3-modloader"
+  ],
+  "source": {
+    "type": "local",
+    "file": "ORG patch III 300 2.0.0.1 2026-08-31T18-03Z PcEcX7X6R.7z",
+    "sha256": "bb50ac5aecd9a82e5022e83555116a49e7d61f7057078e3f51c1f137b37c3abc",
+    "help": "https://www.nexusmods.com/gta3/mods/300?tab=files (archivo 386)"
+  },
+  "install": [
+    {
+      "from": "modloader/ORG patch III/**",
+      "to": "scripts/modloader/ORG patch III"
+    }
+  ],
+  "conflicts": [
+    "gta3-xbox-hd"
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "SOLO ejecutable 1.0",
+    "notes": "Borrador 2026-12-23. Sin probar. No sirve con el ejecutable de Steam 1.1."
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "gta3-project2dfx",
+  "name": "Project2DFX (luces lejanas y más distancia)",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "graficos",
+  "description": "Farolas y ventanas encendidas a lo lejos, tráfico distante y mayor distancia de dibujado.",
+  "notes": "La publicación «gta3» se actualiza sin cambiar de nombre (última: 2026-12-22). Si baja de 60 fps, reducir Draw Distance en scripts/IIILodLights.cfg. Trae Open Limit Adjuster. Con Xbox Version HD se usa su Limit Adjuster (solo se instala IIILodLights).",
+  "links": [
+    "https://github.com/ThirteenAG/III.VC.SA.IV.Project2DFX/releases/tag/gta3"
+  ],
+  "requires": [
+    "gta3-widescreenfix",
+    "gta3-exe-10"
+  ],
+  "source": {
+    "type": "github-release",
+    "repo": "ThirteenAG/III.VC.SA.IV.Project2DFX",
+    "tag": "gta3",
+    "asset": "III.Project2DFX.zip"
+  },
+  "install": [
+    {
+      "from": "IIILodLights.*",
+      "to": "scripts"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "SOLO ejecutable 1.0",
+    "notes": "Borrador 2026-12-23. Sin probar. No sirve con el ejecutable de Steam 1.1."
+  }
+}

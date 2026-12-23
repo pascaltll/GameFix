@@ -1,0 +1,41 @@
+{
+  "id": "gta3-mapa-pausa",
+  "name": "Mapa en el menú de pausa",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "contenido",
+  "description": "Mapa con zoom, iconos, leyenda y punto de destino en la pausa; el juego original no lo tiene.",
+  "notes": "Hay un aviso abierto de incompatibilidad con el Widescreen Fix: probar al final.",
+  "links": [
+    "https://github.com/gennariarmando/menu-map/releases/tag/v0.120",
+    "https://github.com/gennariarmando/menu-map/issues/14"
+  ],
+  "requires": [
+    "gta3-widescreenfix",
+    "gta3-exe-10"
+  ],
+  "source": {
+    "type": "github-release",
+    "repo": "gennariarmando/menu-map",
+    "tag": "v0.120",
+    "asset": "MenuMapIII.zip"
+  },
+  "install": [
+    {
+      "from": "MenuMapIII.asi",
+      "to": "scripts"
+    },
+    {
+      "from": "MenuMapIII.ini",
+      "to": "scripts"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "SOLO ejecutable 1.0",
+    "notes": "Borrador 2026-12-23. Sin probar. No sirve con el ejecutable de Steam 1.1."
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "gta3-anisotropia",
+  "name": "Suelos más nítidos (anisotropía 16x)",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "graficos",
+  "description": "Calles y paredes vistas de lado, más nítidas. No toca archivos del juego.",
+  "notes": "Sola se nota poco: las texturas originales no traen mipmaps. Tiene sentido con un pack que sí los traiga (Xbox HD).",
+  "links": [],
+  "launch_options": "DXVK_CONFIG=\"d3d9.samplerAnisotropy = 16\" %command%",
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "Steam 1.1",
+    "notes": "Borrador 2026-12-23. Sin probar en el juego."
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "gta3-modloader",
+  "name": "Mod Loader",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "motor",
+  "description": "Carga texturas, modelos y audio desde scripts/modloader/ sin tocar los originales. Quitar un mod es quitar su carpeta.",
+  "notes": "Desactiva la caché models/txd.img, que con el juego de Steam taparía las texturas nuevas.",
+  "links": [
+    "https://github.com/thelink2012/modloader"
+  ],
+  "requires": [
+    "gta3-widescreenfix",
+    "gta3-exe-10"
+  ],
+  "source": {
+    "type": "github-release",
+    "repo": "thelink2012/modloader",
+    "tag": "v0.3.10",
+    "asset": "modloader.zip"
+  },
+  "install": [
+    {
+      "from": "modloader.asi",
+      "to": "scripts"
+    },
+    {
+      "from": "modloader/**",
+      "to": "scripts/modloader"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "SOLO ejecutable 1.0",
+    "notes": "Borrador 2026-12-23. Sin probar. No sirve con el ejecutable de Steam 1.1."
+  }
+}

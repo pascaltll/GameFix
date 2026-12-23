@@ -1,0 +1,35 @@
+{
+  "id": "gta3-audio-xbox-sfx",
+  "name": "Efectos de sonido de Xbox",
+  "game": "Grand Theft Auto III",
+  "appid": 12100,
+  "detect": [
+    "gta3.exe"
+  ],
+  "category": "audio",
+  "description": "Efectos de sonido de la versión de Xbox.",
+  "notes": "Mod Loader coloca los archivos sin tocar los originales; deshacer los quita.",
+  "links": [
+    "https://www.nexusmods.com/gta3/mods/306"
+  ],
+  "requires": [
+    "gta3-modloader"
+  ],
+  "source": {
+    "type": "local",
+    "file": "XBOX SFX III 306 1.0 2026-10-03T04-34Z 86X6xYxSc.zip",
+    "sha256": "ef01128e37128173d0fe9dbbb43998c6a6d2e6fbf06e3bcadff68f5879b4678f",
+    "version": "1.0"
+  },
+  "install": [
+    {
+      "from": "sfx.*",
+      "to": "scripts/modloader/Audio Xbox SFX"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "game_version": "SOLO ejecutable 1.0",
+    "notes": "Borrador 2026-12-23. Sin probar. No sirve con el ejecutable de Steam 1.1."
+  }
+}
