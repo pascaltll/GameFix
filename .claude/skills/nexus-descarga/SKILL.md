@@ -27,3 +27,8 @@ python3 tools/nexus_descarga.py bajar   <juego> <mod> <file_id>  # → ~/.local/
 
 ## Archivos grandes (>500 MB)
 Nexus muestra un diálogo «Resumable download / Standard download» tras «Slow download»: la herramienta pulsa «Standard download» sola. Si falla, mira `~/qam-capturas/nexus-timeout.png` (se guarda al agotar el tiempo).
+
+## Ventana visible en Modo Juego
+Con `--visible` la ventana de Chromium se abre en `DISPLAY=:0`, pero gamescope solo muestra Steam o el juego. Para verla: cerrar el juego que esté delante (si lo lancé yo), buscar la ventana (`DISPLAY=:0 xdotool search --onlyvisible --class chrom`) y marcarla con
+`DISPLAY=:0 xprop -id <id> -f STEAM_GAME 32c -set STEAM_GAME 769`; gamescope la pone delante (probado el 2026-12-23 con el mod 233 de GTA III). Lanzar así: `DISPLAY=:0 nohup python3 tools/nexus_descarga.py bajar <juego> <mod> <file_id> --visible &`.
+- Si el archivo viene en `.rar`, GameFix no lo lee: reempaquetar a `.zip` (solo lo necesario) en `~/.local/share/gamefix/mods` y apuntar el sha256 del zip en la receta.
