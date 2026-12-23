@@ -31,8 +31,8 @@
       "en": "Next weapon"
     },
     "Y": {
-      "es": "Usar · zoom",
-      "en": "Use · zoom"
+      "es": "Usar · al morir, cargar",
+      "en": "Use · load when dead"
     },
     "X": {
       "es": "Recargar",
@@ -51,8 +51,8 @@
       "en": "Move · click: crouch"
     },
     "RS": {
-      "es": "Apuntar y cámara",
-      "en": "Aim and camera"
+      "es": "Apuntar y cámara · pulsar: zoom",
+      "en": "Aim and camera · click: zoom"
     },
     "DPAD": {
       "es": "Tipo de arma ▲ ▶ ▼ ◀",

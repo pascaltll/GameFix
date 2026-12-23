@@ -10,8 +10,8 @@
   "requires": [
     "mp1-widescreenfix"
   ],
-  "description": "Reparto de mando al estilo de Max Payne 3, sobre lo que permite Max Payne 1: LS mueve, RS apunta/cámara (sensibilidad subida), RT dispara, LT tiempo bala y esquiva, A salta, X recarga, Y usa / zoom de francotirador, B analgésicos, LB/RB arma anterior/siguiente, cruceta: ▲ pistolas, ▶ escopetas, ▼ automáticas, ◀ granadas; View: guardado rápido (en el menú de muerte: carga rápida); clic de LS: agacharse.",
-  "notes": "Max Payne 1 solo tiene teclado y ratón asignados: el mando manda esas teclas desde Xidi. El stick derecho va como eje de mando (con MouseAxis la cámara giraba sin parar en la Ally). La velocidad de la cámara es «Joystick Sensitivity» del juego (8500 de 10000; el juego la trae a 5000). El juego empieza sin arma: la pistola se recoge más adelante. Sin confirmar con el mando: LB/RB (arma anterior/siguiente), las teclas 2-5 de la cruceta y que View cargue en el menú de muerte.",
+  "description": "Reparto de mando al estilo de Max Payne 3, sobre lo que permite Max Payne 1: LS mueve, RS apunta/cámara, RT dispara, LT tiempo bala y esquiva, A salta, X recarga, Y usa (y, al morir, carga la última partida), B analgésicos, LB/RB arma anterior/siguiente, cruceta: ▲ pistolas, ▶ escopetas, ▼ automáticas, ◀ granadas; View: guardado rápido; clic de LS: agacharse; clic de RS: zoom de francotirador. En la pregunta de carga rápida, View confirma y B cancela.",
+  "notes": "Max Payne 1 solo tiene teclado y ratón asignados: el mando manda esas teclas desde Xidi. El stick derecho va como eje de mando (con MouseAxis la cámara giraba sin parar en la Ally) y lo lee el Widescreen Fix, que solo mira el primer mando: «mp1-mando-asi» lo arregla. «Joystick Sensitivity» no la usa el juego; la lee ese plugin (5000 = velocidad normal). El juego empieza sin arma. La carga rápida (F9) no tiene botón jugando, para no perder la partida sin querer: se carga desde el menú o, al morir, con Y. Objetivos (F2) e historia (F1) tampoco tienen botón.",
   "ini": [
     {
       "file": "Xidi.ini",
@@ -23,7 +23,7 @@
       "file": "Xidi.ini",
       "section": "CustomMapper:Main",
       "key": "ButtonB",
-      "value": "Keyboard(Q)"
+      "value": "Keyboard(Tab)"
     },
     {
       "file": "Xidi.ini",
@@ -83,7 +83,7 @@
       "file": "Xidi.ini",
       "section": "CustomMapper:Main",
       "key": "ButtonRS",
-      "value": "Keyboard(E)"
+      "value": "Keyboard(Q)"
     },
     {
       "file": "Xidi.ini",
@@ -143,7 +143,7 @@
       "file": "Xidi.ini",
       "section": "CustomMapper:Pause",
       "key": "ButtonB",
-      "value": "Keyboard(Q)"
+      "value": "Keyboard(Esc)"
     },
     {
       "file": "Xidi.ini",
@@ -167,7 +167,7 @@
       "file": "Xidi.ini",
       "section": "CustomMapper:Pause",
       "key": "ButtonRB",
-      "value": "Keyboard(F9)"
+      "value": "Keyboard(RBracket)"
     },
     {
       "file": "Xidi.ini",
@@ -185,7 +185,7 @@
       "file": "Xidi.ini",
       "section": "CustomMapper:Pause",
       "key": "ButtonBack",
-      "value": "Keyboard(F5)"
+      "value": "Keyboard(F9)"
     },
     {
       "file": "Xidi.ini",
@@ -203,7 +203,7 @@
       "file": "Xidi.ini",
       "section": "CustomMapper:Pause",
       "key": "ButtonRS",
-      "value": "Keyboard(E)"
+      "value": "Keyboard(Q)"
     },
     {
       "file": "Xidi.ini",
@@ -215,7 +215,7 @@
       "file": "Xidi.ini",
       "section": "CustomMapper:Pause",
       "key": "DpadRight",
-      "value": "Keyboard(F9)"
+      "value": "Keyboard(3)"
     },
     {
       "file": "Xidi.ini",
@@ -227,7 +227,7 @@
       "file": "Xidi.ini",
       "section": "CustomMapper:Pause",
       "key": "DpadLeft",
-      "value": "Keyboard(F5)"
+      "value": "Keyboard(5)"
     },
     {
       "file": "Xidi.ini",
@@ -281,14 +281,14 @@
       "file": "@wine/Documents/Max Payne Savegames/settings.ini",
       "section": "Input Settings",
       "key": "Joystick Sensitivity",
-      "value": "8500"
+      "value": "5000"
     }
   ],
   "compat": {
     "status": "sin_probar",
-    "tested": "2026-12-22",
+    "tested": "2026-12-23",
     "device": "ROG Ally (Bazzite)",
     "game_version": "Steam",
-    "notes": "Probado: arranca, sin deriva de cámara. Sin confirmar con el mando en la mano: el reparto nuevo."
+    "notes": "Teclas comprobadas contra el settings.ini del juego (B = Tab, clic de RS = Q). Aplicar y deshacer probado sobre una copia. Sin confirmar con el mando en la mano."
   }
 }

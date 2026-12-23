@@ -107,6 +107,52 @@ class DerivadosTest(unittest.TestCase):
         self.assertEqual(t[18:21], bytes((9, 9, 9)))  # la primera fila del TGA es la de abajo
 
 
+class MaxPayne1Test(unittest.TestCase):
+    def test_menu_mando(self):
+        orig = b"\t\t\t[Menu]\r\nname = GCID_MOUSESETTINGS;\r\n/*\r\n// ADVANCED SETTINGS IS GONE\r\n" + b"x" * 1800 + b"*/"
+        new = g.mp1_menu_mando(orig)
+        self.assertEqual(len(new), len(orig))
+        for ident in (b"MENUID_SLIDER_MOUSE_X", b"MENUID_SLIDER_MOUSE_Y", b"MENUID_TOGGLE_INVERT_MOUSE;", b"MENUID_TOGGLE_INVERT_MOUSEWHEEL",
+                      b"MENUID_SLIDER_JOYSTICK"):
+            self.assertEqual(new.count(ident), 1)
+        self.assertNotIn(b"INVERT_JOYSTICK", new)  # ese ajuste no hace nada
+        self.assertEqual(new.count(b"{"), new.count(b"}"))
+        self.assertNotIn(b"*/", new)
+        with self.assertRaises(g.GeneradorError):
+            g.mp1_menu_mando(b"nada" * 500)
+
+    def textos(self, relleno=90):
+        return b"\r\n".join([b'[OTRO]\tString = "igual";'] + [b'[%s]\t\tString = "%s"; // c' % (k.encode(), b"#" * relleno) for k in g.MP1_TEXTOS_MANDO])
+
+    def test_textos_mando(self):
+        orig = self.textos()
+        new = g.mp1_textos_mando(orig)
+        self.assertEqual([len(x) for x in new.split(b"\r\n")], [len(x) for x in orig.split(b"\r\n")])
+        self.assertNotIn(b"#", new)
+        self.assertIn(b'[OTRO]\tString = "igual";', new)
+        self.assertIn("última partida".encode("latin-1"), new)
+
+    def test_textos_que_no_caben_o_faltan(self):
+        with self.assertRaises(g.GeneradorError):
+            g.mp1_textos_mando(self.textos(5))
+        with self.assertRaises(g.GeneradorError):
+            g.mp1_textos_mando(b"\r\n".join(self.textos().split(b"\r\n")[:-1]))
+
+    def test_recetas_mp1_conjunto_coherente(self):
+        rs = engine.load_recipes()
+        ids = {"mp1-widescreenfix", "mp1-espanol", "mp1-mando-moderno", "mp1-mando-asi", "mp1-textos-mando", "mp1-menu-mando"}
+        self.assertTrue(ids <= set(rs))
+        for i in ids:
+            self.assertFalse(set(rs[i].get("conflicts") or []) & ids)
+            self.assertTrue(set(rs[i].get("requires") or []) <= set(rs))
+        teclas = {(e["section"], e["key"]): e["value"] for e in rs["mp1-mando-moderno"]["ini"]}
+        self.assertEqual(teclas["CustomMapper:Main", "ButtonB"], "Keyboard(Tab)")
+        self.assertEqual(teclas["CustomMapper:Pause", "ButtonB"], "Keyboard(Esc)")
+        self.assertEqual(teclas["CustomMapper:Pause", "ButtonBack"], "Keyboard(F9)")  # lo que dice QuickLoadQueryText
+        for m in ("Main", "Pause"):  # al morir se pide «Usar»
+            self.assertEqual(teclas["CustomMapper:" + m, "ButtonY"], "Keyboard(E)")
+
+
 import struct  # noqa: E402
 
 

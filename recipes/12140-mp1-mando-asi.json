@@ -1,0 +1,34 @@
+{
+  "id": "mp1-mando-asi",
+  "name": "Cámara con cualquier mando y velocidad ajustable",
+  "game": "Max Payne",
+  "appid": 12140,
+  "detect": [
+    "maxpayne.exe"
+  ],
+  "category": "controles",
+  "requires": [
+    "mp1-widescreenfix"
+  ],
+  "description": "La cámara del stick derecho y los botones siguen al mando que estés usando, aunque no sea el primero (el Widescreen Fix solo mira el primero), y su velocidad se puede cambiar.",
+  "notes": "Plugin propio (mp1-mando.asi, código en asi/mp1-mando/). No toca maxpayne.exe ni otros archivos: trabaja en memoria y solo si los bytes son los esperados. La velocidad sale de «Joystick Sensitivity» de settings.ini, la del deslizador del menú «Mando» (0 = un tercio, 5000 = normal, 10000 = el triple). Opciones en scripts/mp1-mando.ini (Enabled=0 lo apaga); anota en scripts/mp1-mando.log. Con dos mandos juega el último que se toque.",
+  "generate": [
+    {
+      "type": "copia-datos",
+      "as": "mp1-mando.asi",
+      "to": "scripts"
+    },
+    {
+      "type": "copia-datos",
+      "as": "mp1-mando.ini",
+      "to": "scripts"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-23",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Probado en un Wine aparte (Proton 11) con el Xidi y el Widescreen Fix del pack y mandos simulados en las ranuras 0, 2 y 3. Sin confirmar dentro del juego."
+  }
+}

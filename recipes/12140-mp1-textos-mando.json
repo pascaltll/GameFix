@@ -1,0 +1,33 @@
+{
+  "id": "mp1-textos-mando",
+  "name": "Textos con botones del mando (español)",
+  "game": "Max Payne",
+  "appid": 12140,
+  "detect": [
+    "maxpayne.exe"
+  ],
+  "category": "controles",
+  "requires": [
+    "mp1-espanol",
+    "mp1-mando-moderno"
+  ],
+  "description": "Los avisos y consejos en español nombran los botones del mando en vez de las teclas: al morir, «Pulsa Y para cargar la última partida guardada.».",
+  "notes": "Solo para «Español (textos y voces)». Los consejos de F1 (historia) y F2 (objetivos) se dejan: no tienen botón. Cambia un tramo de MP1_Full_es-ES.ras con la misma longitud; el texto se calcula en tu equipo. Si vuelves a aplicar «mp1-espanol», aplica después esta otra vez.",
+  "patch": [
+    {
+      "file": "MP1_Full_es-ES.ras",
+      "offset": "0xaf93d51",
+      "length": 7214,
+      "expect_sha256": "47a6deb19d7fe87ec21017f097c12c23937424e207b1c9384503f7b56a933dfa",
+      "derive": "mp1-textos-mando",
+      "marca": "Pulsa Y para cargar"
+    }
+  ],
+  "compat": {
+    "status": "sin_probar",
+    "tested": "2026-12-23",
+    "device": "ROG Ally (Bazzite)",
+    "game_version": "Steam",
+    "notes": "Aplicar, reaplicar y deshacer probados sobre una copia. Sin confirmar en el juego."
+  }
+}

@@ -2,6 +2,7 @@
 y no se pueden publicar. Cada generador escribe un archivo en `out_dir` y devuelve su nombre. Sin dependencias fuera de la biblioteca estándar."""
 import hashlib
 import os
+import re
 import shutil
 import struct
 import zlib
@@ -195,4 +196,77 @@ def mp2_menu169_guion(original: bytes, fondo: str = "") -> bytes:
     return menu169.mp2_menu169_guion(original, fondo)
 
 
-PARCHES = {"mp2-menu-mando": mp2_menu_mando, "mp2-ayuda-mando": mp2_ayuda_mando, "mp2-menu-169": mp2_menu169_guion}
+def mp1_menu_mando(original: bytes, fondo: str = "") -> bytes:
+    """Región de menu.txt de Max Payne 1: la página del ratón y el bloque «ADVANCED SETTINGS» que el juego trae comentado. Queda la página
+    del ratón sin «Invertir ratón», que pasa a «Mando»: el Widescreen Fix solo aplica al stick esa inversión (la de joystick no hace nada).
+    La velocidad sigue siendo la de joystick, que el juego guarda y el plugin mp1-mando.asi aplica."""
+    if b"GCID_MOUSESETTINGS" not in original or b"ADVANCED SETTINGS IS GONE" not in original or not original.endswith(b"*/"):
+        raise GeneradorError("la región del menú no es la esperada")
+
+    def ajuste(tipo, nombre, ident, ayuda=""):
+        return (["[%s]" % tipo, "Name = %s;" % nombre, "ToolTip = %s;" % (ayuda or nombre + "_TIP"), "ID = %s;" % ident]
+                + (["Ticks = 25;"] if tipo == "Slider" else []))
+    raton = (["// GameFix: mando v2", "[Menu]", "{", "[Properties]", "Name = GCID_MOUSESETTINGS;", "ToolTip = GCID_MOUSESETTINGS_TIP;",
+              "Headline = GCID_MOUSESETTINGSU;"]
+             + ajuste("Slider", "GCID_AIMINGHSPEED", "MENUID_SLIDER_MOUSE_X") + ajuste("Slider", "GCID_AIMINGVSPEED", "MENUID_SLIDER_MOUSE_Y")
+             + ajuste("Toggle", "GCID_INVERTMOUSEWHEEL", "MENUID_TOGGLE_INVERT_MOUSEWHEEL")
+             + ["[Back]", "Name = GCID_BACK;", "ToolTip = GCID_BACK_TIP;", "ID = 0;", "}"])
+    mando = (ajuste("Slider", '"Velocidad de la camara "', "MENUID_SLIDER_JOYSTICK", '"Velocidad de giro de la camara con el stick derecho"')
+             + ajuste("Toggle", '"Invertir eje Y"', "MENUID_TOGGLE_INVERT_MOUSE", '"Invierte arriba y abajo en el stick derecho y en el raton"'))
+    return _igual_largo(raton + _pagina("Mando", "Velocidad de la camara, invertir el eje vertical y dibujo del mando", mando,
+                                        "bitmaps\\Menu_bg_Mando.tga"), len(original))
+
+
+# Avisos y consejos del paquete español de Max Payne 1 con el reparto de `mp1-mando-moderno`: textos propios, por clave. Los consejos de
+# F1 y F2 no están: esas teclas no tienen botón.
+MP1_TEXTOS_MANDO = {
+    "QuickLoadQueryText": "Pulsa View otra vez para cargar, B para cancelar",
+    "HUDPRINT_PRESS_USE_TO_LOAD": "Pulsa Y para cargar la última partida guardada.",
+    "TIP_SNIPER": "Pista: Mantén pulsado Y para usar la mira del rifle de francotirador.",
+    "TIP_PAINKILLER": "Pista: Pulsa B para tomar analgésicos.",
+    "TIP_EXAMINE": "Pista: Pulsa Y para usar o examinar objetos interesantes.",
+    "TIP_SHOOTDODGE": "Pista: Muévete y pulsa LT para disparar mientras esquivas.",
+    "TIP_BULLETTIME": "Pista: Pulsa LT sin moverte para entrar en Tiempo Bala.",
+    "TIP_DODGE": "Pista: Pulsa A mientras te mueves para rodar.",
+    "STRING_INTRO_TIP_PRESSUSE": "Pista: Pulsa Y para recoger o examinar objetos",
+    "STRING_SUBWAY_TIP_QUICKSAVE": "Pista: Pulsa View para guardar",
+    "STRING_SUBWAY_TIP_SHOOTDODGE": "Pista: Muévete y pulsa LT para disparar y esquivar",
+    "STRING_SUBWAY_SHOOTDODGE": "Pista: Pulsa LT sin moverte para activar o quitar el Tiempo Bala",
+    "STRING_SUBWAY_TIP_USE": "Pista: Pulsa Y para recoger objetos",
+    "STRING_SUBWAY_TIP_PAINKILLERS": "Pista: Toma analgésicos con B para seguir vivo",
+    "TIP_04": "Colócate delante del teléfono y pulsa Y.",
+    "TIP_08": "Dispara con RT. Prueba con las cajas.",
+    "TIP_09": "Cambia de arma con LB, RB o la cruceta...",
+    "TIP_15": "Para disparar y esquivar a la vez, MUÉVETE y pulsa LT",
+    "TIP_21": "pulsando LT sin moverse.",
+    "TIP_22": "Para volver al tiempo normal, pulsa otra vez LT sin moverte...",
+    "TIP_26": "Max salta cuando pulsas A...",
+    "TIP_30": "Pulsa View para guardar rápido.",
+    "TIP_40": "Pulsa B para tomar analgésicos si te duele algo...",
+    "TIP_46": "Con el rifle de francotirador en la mano, pulsa Y para usar la mira...",
+    "TIP_48": "Agacharte (clic del stick izquierdo) mejora la precisión.",
+    "TIP_53": "Cuando termines, pulsa Menú para volver.",
+    "TIP_55": "Elige el rifle de francotirador con LB o RB.",
+}
+
+
+def mp1_textos_mando(original: bytes, fondo: str = "") -> bytes:
+    """Tramo de textos de MP1_Full_es-ES.ras (de «QuickLoadQueryText» al último consejo). Cada línea conserva su longitud: lo que
+    sobra son espacios detrás del «;»."""
+    faltan, out = dict(MP1_TEXTOS_MANDO), []
+    for ln in original.split(b"\r\n"):
+        m = re.match(rb'^(\[(\w+)\][ \t]*String = ")([^"]*)(";)([^\r\n]*)$', ln)
+        t = faltan.pop(m[2].decode(), None) if m else None
+        if t is not None:
+            b = t.encode("latin-1")
+            if len(b) > len(m[3]):
+                raise GeneradorError("no cabe el texto «%s» (%d de %d)" % (m[2].decode(), len(b), len(m[3])))
+            ln = m[1] + b + m[4] + m[5] + b" " * (len(m[3]) - len(b))
+        out.append(ln)
+    if faltan:
+        raise GeneradorError("faltan textos en el paquete español: %s" % ", ".join(sorted(faltan)))
+    return b"\r\n".join(out)
+
+
+PARCHES = {"mp1-menu-mando": mp1_menu_mando, "mp1-textos-mando": mp1_textos_mando,
+           "mp2-menu-mando": mp2_menu_mando, "mp2-ayuda-mando": mp2_ayuda_mando, "mp2-menu-169": mp2_menu169_guion}

@@ -55,9 +55,9 @@ lab(L,304,["Mover","clic: agacharse"],"r");  ln([(L+4,318),P(-100,-14)])
 lab(L,380,["Tipo de arma"],"r");             ln([(L+4,392),P(dx-24,dy+4)])
 lab(Rr,196,["Disparar"],"l");                ln([(Rr-4,212),P(100,-90)])
 lab(Rr,252,["Arma siguiente"],"l");          ln([(Rr-4,264),P(146,-59)])
-for i,(l,t,c) in enumerate((("Y","Usar · zoom",(190,170,70)),("X","Recargar",(80,120,180)),("B","Analgésicos",(180,80,70)),("A","Saltar",(90,150,90)))):
+for i,(l,t,c) in enumerate((("Y","Usar",(190,170,70)),("X","Recargar",(80,120,180)),("B","Analgésicos",(180,80,70)),("A","Saltar",(90,150,90)))):
     y=288+i*23; d.text((Rr,y),l,font=fb,fill=c+(255,)); d.text((Rr+22,y),t,font=fl,fill=TXT)
-lab(Rr,392,["Apuntar y cámara","clic: usar"],"l"); ln([(Rr-4,404),P(60,44)])
+lab(Rr,392,["Apuntar y cámara","clic: zoom"],"l"); ln([(Rr-4,404),P(60,44)])
 # leyenda inferior
 d.line((690,462,1232,462),fill=(120,120,116,150),width=1)
 def tri(x,y,dirn,c=TXT):
@@ -66,7 +66,7 @@ def tri(x,y,dirn,c=TXT):
 d.text((690,474),"Cruceta · tipo de arma",font=fb,fill=TXT)
 for i,(dr,t) in enumerate((("u","Pistolas"),("r","Escopetas"),("d","Automáticas"),("l","Granadas"))):
     x=702+(i%2)*270; y=512+(i//2)*32; tri(x,y+11,dr); d.text((x+22,y),t,font=fl,fill=TXT)
-d.text((690,584),"Ver: guardado rápido   ·   Menú: pausa",font=fl,fill=(190,188,180,255))
+d.text((690,584),"View: guardar  ·  Menú: pausa  ·  Al morir, Y carga",font=fl,fill=(190,188,180,255))
 small=ov.convert("RGBa").resize((640,480),Image.LANCZOS).convert("RGBA")
 raw=bytearray()
 for r,g,b_,a_ in small.getdata():

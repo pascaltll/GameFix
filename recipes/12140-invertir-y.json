@@ -10,21 +10,21 @@
   "requires": [
     "mp1-widescreenfix"
   ],
-  "description": "Invierte la mirada vertical con el stick derecho: arriba mira abajo, como en los juegos de vuelo o algunos shooters. Es el ajuste «Invert Joystick» del propio juego.",
-  "notes": "Escribe «Invert Joystick=1» en el settings.ini del juego (el juego guarda sus ajustes ahí gracias al Widescreen Fix de GameFix). Sin confirmar si invierte solo el eje vertical o también el horizontal; el juego no lo muestra en sus menús.",
+  "description": "Invierte la mirada vertical con el stick derecho: arriba mira abajo, como en los juegos de vuelo. Es el ajuste «Invertir ratón» del propio juego, así que también vale para el ratón.",
+  "notes": "Escribe «Invert Mouse=1» en el settings.ini del juego: el Widescreen Fix aplica ese ajuste al stick («Invert Joystick» no hace nada). Solo afecta al eje vertical. Es el mismo interruptor «Invertir eje Y» del menú «Mando» (mp1-menu-mando); con ese menú no hace falta esta receta.",
   "ini": [
     {
       "file": "@wine/Documents/Max Payne Savegames/settings.ini",
       "section": "Input Settings",
-      "key": "Invert Joystick",
+      "key": "Invert Mouse",
       "value": "1"
     }
   ],
   "compat": {
     "status": "sin_probar",
-    "tested": "2026-12-22",
+    "tested": "2026-12-23",
     "device": "ROG Ally (Bazzite)",
     "game_version": "Steam",
-    "notes": "La clave existe en el settings.ini del juego (vale 0 por defecto). Sin probar con el mando."
+    "notes": "Comprobado en el código del Widescreen Fix instalado. Sin probar con el mando."
   }
 }

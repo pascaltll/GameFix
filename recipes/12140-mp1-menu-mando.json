@@ -1,34 +1,42 @@
 {
   "id": "mp1-menu-mando",
-  "name": "Menú «Mando» dentro del juego (velocidad, invertir eje Y y dibujo del mando)",
+  "name": "Menú «Mando» dentro del juego (velocidad de cámara, invertir eje Y y dibujo del mando)",
   "game": "Max Payne",
   "appid": 12140,
   "detect": [
     "maxpayne.exe"
   ],
   "category": "controles",
-  "description": "Añade al menú Opciones › Controles del propio juego un apartado «Mando» con el deslizador «Velocidad del stick», el interruptor «Invertir eje Y del stick» y, a la derecha, un dibujo del mando con lo que hace cada botón. Mismo estilo que el resto de menús del juego y navegable con mando.",
-  "notes": "Cambia 1167 bytes de x_data.ras (un bloque de menú antiguo que estaba comentado) por el menú nuevo, con la misma longitud. El dibujo es un fondo nuevo (MP1_Mando.ras) que GameFix fabrica en tu equipo al aplicar: toma el fondo genérico del menú de tu x_english.ras y le pone encima el mando (dibujo propio). No se publica arte del juego. Si x_english.ras no es la versión esperada, no se genera nada. Al deshacer se borra MP1_Mando.ras y se devuelven los bytes originales de x_data.ras (se guarda una copia). Si Steam verifica los archivos lo repone: vuelve a aplicarlo. Los textos van literales: el juego no admite macros dentro de un bloque (comprobado, no arrancaba). La herramienta para descubrirlo fue rasmaker (Remedy) en Wine aislado; no hace falta para aplicar.",
+  "description": "Añade a Opciones › Controles del propio juego un apartado «Mando» con «Velocidad de la cámara», «Invertir eje Y» y, a la derecha, un dibujo del mando con lo que hace cada botón. Mismo estilo que el resto de menús y navegable con mando.",
+  "notes": "«Invertir eje Y» es el ajuste del ratón del juego, el único que el Widescreen Fix aplica al stick: por eso sale de la página del ratón y vale para los dos. La velocidad la aplica «mp1-mando-asi» cuando el juego guarda settings.ini; sin confirmar si es al salir del menú o al cerrar el juego. Cambia 1927 bytes de x_data.ras (la página del ratón y un bloque antiguo comentado) con la misma longitud. El dibujo es un fondo nuevo (MP1_Mando.ras) que GameFix fabrica en tu equipo con el fondo genérico de tu x_english.ras y un dibujo propio; no se publica arte del juego. Al deshacer se borra MP1_Mando.ras y vuelven los bytes originales. Si Steam verifica los archivos lo repone: vuelve a aplicarlo. Los textos van literales: el juego no admite macros dentro de un bloque (comprobado, no arrancaba).",
   "patch": [
     {
       "file": "x_data.ras",
-      "offset": "0x7ffedc0",
-      "length": 1167,
-      "expect_sha256": "1664aab1d1191da8b3effbf8a3bf35e3145d8cec459ceaa21c78470e530f7dd2",
-      "replace": "0909095b4d656e755d0d0a0909097b0d0a090909095b50726f706572746965735d0d0a090909096e616d65203d20224d616e646f223b0d0a09090909546f6f6c546970203d2022416a75737465732064656c206d616e646f3a2076656c6f63696461642064656c20737469636b206520696e76657274697220656c20656a6520766572746963616c223b0d0a09090909686561646c696e65203d20224d414e444f223b0d0a090909094261636b67726f756e64203d20226269746d6170735c4d656e755f62675f4d616e646f2e746761223b0d0a0d0a090909095b536c696465725d0d0a090909094e616d65203d202256656c6f63696461642064656c20737469636b20223b0d0a09090909546f6f6c546970203d202256656c6f6369646164206465206769726f206465206c612063616d61726120636f6e20656c20737469636b206465726563686f223b0d0a090909094944203d204d454e5549445f534c494445525f4a4f59535449434b3b0d0a090909095469636b73203d0932353b0d0a0d0a090909095b546f67676c655d0d0a090909094e616d65203d2022496e76657274697220656a6520592064656c20737469636b223b0d0a09090909546f6f6c546970203d2022496e766965727465206c61206d697261646120766572746963616c20636f6e20656c20737469636b206465726563686f223b0d0a090909094944203d204d454e5549445f544f47474c455f494e564552545f4a4f59535449434b3b0d0a0d0a090909095b4261636b5d0d0a090909094e616d65203d20474349445f4241434b3b0d0a09090909546f6f6c546970203d20474349445f4241434b5f5449503b0d0a090909096964203d20303b0d0a0909097d202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020200d0a"
+      "offset": "0x7ffeac8",
+      "length": 1927,
+      "expect_sha256": "1c79b0ff414e3afd397efcff93b67b09c7d360c43d4b040f0c75b189e8c2154e",
+      "derive": "mp1-menu-mando",
+      "marca": "GameFix: mando v2",
+      "marcas_previas": [
+        "Invierte la mirada vertical con el stick derecho"
+      ]
     }
   ],
   "compat": {
-    "status": "funciona",
-    "tested": "2026-12-22",
+    "status": "sin_probar",
+    "tested": "2026-12-23",
     "device": "ROG Ally (Bazzite)",
     "game_version": "Steam",
-    "notes": "Menú y dibujo comprobados en pantalla (capturas). Sin confirmar con el mando físico que los ajustes cambien la cámara ni que se guarden al salir."
+    "notes": "La versión anterior se vio bien en pantalla; esta cambia los ajustes y el dibujo. Aplicar, actualizar desde la anterior y deshacer probados sobre una copia. Sin confirmar en el juego."
   },
   "generate": [
     {
       "type": "mp1-mando-ras",
       "as": "MP1_Mando.ras"
     }
+  ],
+  "requires": [
+    "mp1-mando-moderno",
+    "mp1-mando-asi"
   ]
 }
